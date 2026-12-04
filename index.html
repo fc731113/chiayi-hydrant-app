@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="嘉義水源查詢" />
+  <title>嘉義水源查詢</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #151c2c;
+      --surface-2: #1e293b;
+      --border: #2e3b52;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #ef4444;
+      --accent: #38bdf8;
+      --amber: #f59e0b;
+      --green: #22c55e;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(11, 15, 25, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .unit-logo { width: 34px; height: 34px; border-radius: 8px; object-fit: contain; flex-shrink: 0; }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .brand-title { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.5px; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); }
+
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .pill {
+      font-size: 0.76rem; font-weight: 700; padding: 5px 9px;
+      border-radius: 999px; background: var(--surface-2);
+      border: 1px solid var(--border); color: var(--muted);
+    }
+    .btn-pack {
+      background: var(--surface-2); color: var(--accent);
+      border: 1px solid #0284c7; border-radius: 999px;
+      padding: 6px 11px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
+
+    main {
+      flex: 1; width: 100%; max-width: 680px; margin: 0 auto;
+      padding: 14px; display: flex; flex-direction: column; gap: 14px;
+    }
+
+    .btn-gps {
+      width: 100%; padding: 15px; border: none; border-radius: var(--radius);
+      background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff;
+      font-size: 1.12rem; font-weight: 800; letter-spacing: 1px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      cursor: pointer; box-shadow: 0 6px 18px rgba(239, 68, 68, 0.3);
+    }
+    .btn-gps:active { transform: scale(0.98); }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px;
+    }
+
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .tab-btn {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); font-size: 0.94rem;
+      font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--surface-2); color: var(--text); border-color: var(--accent); }
+
+    .panel { display: none; flex-direction: column; gap: 10px; }
+    .panel.active { display: flex; }
+    .row { display: flex; gap: 8px; }
+
+    select, input[type="text"], textarea {
+      width: 100%; padding: 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--text); font-size: 1rem; outline: none; font-family: inherit;
+    }
+    select:focus, input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
+
+    .btn-search {
+      padding: 12px 16px; border: none; border-radius: 10px;
+      background: #0284c7; color: #fff; font-size: 1rem; font-weight: 800; cursor: pointer;
+    }
+    .hint { font-size: 0.82rem; color: var(--muted); }
+
+    .candidates { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+    .cand-item {
+      text-align: left; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 0.94rem; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .cand-item span.li { font-size: 0.8rem; color: var(--muted); }
+
+    .status-bar {
+      padding: 10px 12px; border-radius: 10px; background: var(--surface-2);
+      border-left: 4px solid var(--accent); font-size: 0.9rem; display: none;
+    }
+    .status-bar.show { display: block; }
+    .status-bar.error { border-left-color: var(--primary); color: #fecaca; }
+    .status-bar.warn { border-left-color: var(--amber); color: #fde68a; }
+
+    .map-wrap { display: none; flex-direction: column; gap: 8px; }
+    .map-wrap.show { display: flex; }
+    #map {
+      width: 100%; height: 320px; border-radius: var(--radius);
+      border: 1px solid var(--border); background: #111827; z-index: 1;
+    }
+    .map-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.78rem; color: var(--muted); padding: 0 2px; }
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .leg-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .h-pin {
+      width: 26px; height: 26px; border-radius: 50%; color: #fff;
+      font-weight: 900; font-size: 12px; display: flex; align-items: center;
+      justify-content: center; border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+    }
+    .pin-above { background: #dc2626; }
+    .pin-dual { background: #d97706; }
+    .pin-under { background: #0284c7; }
+
+    .center-pin {
+      width: 18px; height: 18px; border-radius: 50%; background: #22c55e;
+      border: 3px solid #fff; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.35);
+    }
+
+    .popup-box { font-family: inherit; min-width: 190px; color: #0f172a; }
+    .popup-box strong { font-size: 0.95rem; }
+    .popup-meta { font-size: 0.82rem; color: #475569; margin: 4px 0 8px; }
+    .popup-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .popup-btns a {
+      text-decoration: none; text-align: center; padding: 6px;
+      border-radius: 6px; font-size: 0.8rem; font-weight: 700; color: #fff;
+    }
+    .popup-btns a.nav { background: #1d4ed8; }
+    .popup-btns a.pano { background: #334155; }
+
+    .result-header { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; gap: 8px; }
+    .result-title { font-size: 0.98rem; font-weight: 800; color: var(--accent); }
+    .result-meta { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+
+    .hydrant-list { display: flex; flex-direction: column; gap: 10px; }
+    .hydrant-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 13px;
+      display: flex; flex-direction: column; gap: 10px; cursor: pointer;
+    }
+    .hydrant-card:active { border-color: var(--accent); }
+    .h-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .h-left { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .h-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .rank { font-size: 0.8rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
+    .type-badge { font-size: 0.84rem; font-weight: 800; padding: 3px 9px; border-radius: 6px; }
+    .type-above { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
+    .type-above-dual { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.55); }
+    .type-under { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+
+    .h-road { font-size: 1.03rem; font-weight: 700; word-break: break-all; }
+    .h-id { font-size: 0.78rem; color: var(--muted); }
+    .h-right { text-align: right; flex-shrink: 0; }
+    .h-dist { font-size: 1.4rem; font-weight: 900; color: var(--green); line-height: 1.1; }
+    .h-dist small { font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-left: 2px; }
+    .h-dir {
+      margin-top: 4px; display: inline-block; font-size: 0.84rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border);
+    }
+
+    .h-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .act-btn {
+      text-decoration: none; text-align: center; padding: 10px 8px;
+      border-radius: 10px; font-size: 0.9rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .act-nav { background: #1d4ed8; color: #fff; }
+    .act-pano { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
+      z-index: 2000; display: none; align-items: flex-end; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 640px; max-height: 88dvh;
+      background: var(--surface); border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-head { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-head h2 { margin: 0; font-size: 1.05rem; }
+    .btn-close {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer;
+    }
+    .modal-body { padding: 14px 16px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+
+    .guide-banner {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .guide-banner img { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; }
+    .guide-step {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .guide-step-title { font-size: 0.96rem; font-weight: 800; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    .guide-num {
+      width: 22px; height: 22px; border-radius: 50%; background: #0284c7; color: #fff;
+      font-size: 0.8rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .guide-step p { margin: 0; font-size: 0.88rem; }
+    .guide-step ul { margin: 0; padding-left: 18px; font-size: 0.84rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    .guide-action {
+      padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    }
+    .guide-action.green { background: rgba(34, 197, 94, 0.16); border-color: var(--green); color: #86efac; }
+    .btn-guide-done {
+      width: 100%; padding: 13px; border: none; border-radius: 12px;
+      background: #0284c7; color: #fff; font-size: 1rem; font-weight: 800; cursor: pointer;
+    }
+
+    .pack-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-tool {
+      padding: 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 0.88rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-tool.primary { background: #0284c7; border-color: #0284c7; }
+    .progress-wrap { display: none; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--accent); }
+    .progress-bar { width: 100%; height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: var(--green); transition: width 0.2s; }
+
+    .dist-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .dist-chip {
+      padding: 10px 6px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); font-size: 0.88rem; font-weight: 700;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .dist-chip.cached { border-color: var(--green); background: rgba(34, 197, 94, 0.12); color: var(--text); }
+    .dist-chip small { font-size: 0.72rem; font-weight: 600; }
+
+    footer {
+      text-align: center; padding: 16px 14px 26px; font-size: 0.82rem; color: var(--muted);
+      border-top: 1px solid var(--border); margin-top: 16px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px;
+    }
+    .footer-row {
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px;
+    }
+    .footer-meta {
+      font-size: 0.76rem; color: var(--muted); opacity: 0.88;
+    }
+    .link-btn {
+      background: none; border: none; color: var(--accent);
+      font-size: 0.82rem; font-weight: 700; cursor: pointer; padding: 0; text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <img class="unit-logo" src="./assets/unit-logo.png" alt="單位圖示" onerror="this.style.display='none'" />
+    <div class="brand-text">
+      <span class="brand-title">嘉義水源查詢</span>
+      <span class="brand-sub">消防栓極速定位系統</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <span id="dbCount" class="pill">載入中...</span>
+    <button id="openPackBtn" class="btn-pack" type="button">轄區門牌包</button>
+  </div>
+</header>
+
+<main>
+  <button id="gpsBtn" class="btn-gps" type="button">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path>
+      <circle cx="12" cy="12" r="8"></circle>
+    </svg>
+    一鍵手機 GPS 定位查詢
+  </button>
+
+  <section class="card">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="addr" type="button">門牌查詢</button>
+      <button class="tab-btn" data-tab="coord" type="button">經緯度座標</button>
+    </div>
+
+    <div id="panel-addr" class="panel active">
+      <div class="row">
+        <select id="districtSelect" aria-label="選擇行政區" style="flex: 0 0 38%;"></select>
+        <input id="addrInput" type="text" placeholder="例：東區中山路162號 或 民雄鄉..." autocomplete="off" />
+      </div>
+      <button id="addrSearchBtn" class="btn-search" type="button">查詢門牌周邊水源</button>
+      <div class="hint">支援自動辨識行政區、語音/常見錯字自動修正、散村門牌與國字數字轉換。</div>
+      <div id="addrCandidates" class="candidates"></div>
+    </div>
+
+    <div id="panel-coord" class="panel">
+      <input id="coordInput" type="text" placeholder="貼上座標，例：23.481382, 120.452696" autocomplete="off" />
+      <button id="coordSearchBtn" class="btn-search" type="button">查詢座標周邊水源</button>
+      <div class="hint">支援「緯度, 經度」、空白分隔或含座標的 Google Maps 連結。</div>
+    </div>
+  </section>
+
+  <div id="statusBar" class="status-bar"></div>
+
+  <section id="mapWrap" class="map-wrap">
+    <div id="map"></div>
+    <div class="map-legend">
+      <span class="leg-item"><span class="leg-dot" style="background:#22c55e"></span>查詢點</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#dc2626"></span>地上單口</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#d97706"></span>地上雙口</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#0284c7"></span>地下式</span>
+      <span class="leg-item" style="margin-left:auto;">點擊下方卡片可連動地圖</span>
+    </div>
+  </section>
+
+  <div id="resultHeader" class="result-header" style="display:none;">
+    <div id="resultTitle" class="result-title"></div>
+    <div id="resultMeta" class="result-meta"></div>
+  </div>
+
+  <section id="hydrantList" class="hydrant-list"></section>
+</main>
+
+<footer>
+  <div class="footer-row">
+    <span>系統設計 BY 臺南消防 保舜</span>
+    <span>|</span>
+    <span>全體累計查詢：<strong id="globalQueryCount">--</strong> 次</span>
+    <span>|</span>
+    <button id="openGuideBtn" class="link-btn" type="button">使用說明</button>
+    <span>|</span>
+    <button id="openSuggestBtn" class="link-btn" type="button">系統建議</button>
+  </div>
+  <div id="appMetaInfo" class="footer-meta">版本：v2.1.0 ｜ 資料更新：讀取中...</div>
+</footer>
+
+<div id="suggestModal" class="modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="系統建議回饋">
+    <div class="modal-head">
+      <h2>系統建議與圖資回報</h2>
+      <button id="closeSuggestBtn" class="btn-close" type="button">關閉</button>
+    </div>
+    <div class="modal-body">
+      <div class="hint">歡迎回報缺栓、門牌偏差、錯字或操作建議（系統設計 BY 臺南消防 保舜）。</div>
+      <input id="suggestSender" type="text" placeholder="單位／稱呼（選填，例：嘉義市／東區分隊）" autocomplete="off" />
+      <textarea id="suggestText" rows="4" placeholder="請輸入建議內容或問題描述..."></textarea>
+      <button id="submitSuggestBtn" class="btn-search" type="button">送出建議</button>
+      <div id="suggestMsg" class="hint"></div>
+    </div>
+  </div>
+</div>
+
+<div id="guideModal" class="modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="首次使用快速設定">
+    <div class="modal-head">
+      <h2>首次使用快速設定（3 步驟）</h2>
+      <button id="closeGuideBtn" class="btn-close" type="button">略過</button>
+    </div>
+    <div class="modal-body">
+      <div class="guide-banner">
+        <img src="./assets/unit-logo.png" alt="單位圖示" onerror="this.style.display='none'" />
+        <div>
+          <div style="font-weight:800;font-size:0.98rem;">嘉義水源查詢系統</div>
+          <div style="font-size:0.8rem;color:var(--muted);">系統設計 BY 臺南消防 保舜</div>
+        </div>
+      </div>
+
+      <div class="guide-step">
+        <div class="guide-step-title"><span class="guide-num">1</span>加到手機主畫面（變成獨立 App）</div>
+        <ul>
+          <li><strong>iPhone (Safari)</strong>：點選下方「分享」圖示 →「<strong>加入主畫面</strong>」。</li>
+          <li><strong>Android (Chrome)</strong>：點選右上角「⋮」→「<strong>安裝應用程式</strong>」。</li>
+        </ul>
+        <button id="pwaInstallBtn" class="guide-action green" type="button" style="display:none;">一鍵安裝到手機主畫面</button>
+      </div>
+
+      <div class="guide-step">
+        <div class="guide-step-title"><span class="guide-num">2</span>開啟 GPS 定位授權</div>
+        <p>首次定位時手機會跳出權限視窗，請點選「<strong>允許</strong>」，之後執勤即可一鍵秒查。</p>
+        <button id="guideGpsBtn" class="guide-action" type="button">立即測試並授權 GPS</button>
+      </div>
+
+      <div class="guide-step">
+        <div class="guide-step-title"><span class="guide-num">3</span>下載轄區門牌包</div>
+        <p>消防栓主資料已自動快取，可預先下載常駐轄區門牌加速查詢。</p>
+        <button id="guidePackBtn" class="guide-action" type="button">前往下載轄區門牌包</button>
+      </div>
+
+      <button id="guideDoneBtn" class="btn-guide-done" type="button">開始使用（之後不再自動顯示）</button>
+    </div>
+  </div>
+</div>
+
+<div id="packModal" class="modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="轄區門牌包管理">
+    <div class="modal-head">
+      <h2>轄區門牌包（嘉義縣市 20 區）</h2>
+      <button id="closePackBtn" class="btn-close" type="button">關閉</button>
+    </div>
+    <div class="modal-body">
+      <div class="hint">點擊行政區預先快取門牌資料（再次點擊已下載區可刪除）。</div>
+      <div class="pack-tools">
+        <button id="downloadAllBtn" class="btn-tool primary" type="button">下載全部 20 區</button>
+        <button id="refreshHydrantsBtn" class="btn-tool" type="button">更新消防栓圖資</button>
+      </div>
+      <div id="packProgress" class="progress-wrap">
+        <span id="packProgressText">準備中...</span>
+        <div class="progress-bar"><div id="packProgressFill" class="progress-fill"></div></div>
+      </div>
+      <div id="distGrid" class="dist-grid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const APP_VERSION = 'v2.1.0';
+  const CITY_NAME = '嘉義縣市';
+  const CORE_CACHE = 'chiayi-hydrant-map-core-v8';
+  const ADDR_CACHE = 'chiayi-hydrant-addr-v2';
+  const GUIDE_KEY = 'chiayiHydrantGuideSeen_v1';
+  const GLOBAL_COUNTER_URL = 'https://script.google.com/macros/s/AKfycbxKVrtzLM1rvpBSJMIniZWxivydTqd8aLaLf_iPQqoXkAdbPXXEA0ZWJYwP-f9IQFeSyw/exec';
+  const GLOBAL_COUNT_CACHE_KEY = 'chiayiHydrantGlobalCountCache_v1';
+  const SEARCH_RADIUS_M = 500;
+  const MAX_RESULTS = 20;
+
+  const HYDRANT_TYPES = {
+    0: { label: '地上雙口', cls: 'type-above-dual', pin: 'pin-dual' },
+    1: { label: '地上單口', cls: 'type-above', pin: 'pin-above' },
+    2: { label: '地下雙口', cls: 'type-under', pin: 'pin-under' },
+    3: { label: '地下單口', cls: 'type-under', pin: 'pin-under' },
+    4: { label: '消防栓', cls: 'type-above', pin: 'pin-above' },
+    5: { label: '消防栓', cls: 'type-above', pin: 'pin-above' }
+  };
+
+  let CHIAYI_DISTRICTS = [
+    '中埔鄉', '六腳鄉', '大埔鄉', '大林鎮', '太保市',
+    '布袋鎮', '新港鄉', '朴子市', '東區', '東石鄉',
+    '梅山鄉', '民雄鄉', '水上鄉', '溪口鄉', '番路鄉',
+    '竹崎鄉', '義竹鄉', '西區', '阿里山鄉', '鹿草鄉'
+  ];
+
+  const COMPASS_8 = [
+    { name: '北', arrow: '↑' }, { name: '東北', arrow: '↗' },
+    { name: '東', arrow: '→' }, { name: '東南', arrow: '↘' },
+    { name: '南', arrow: '↓' }, { name: '西南', arrow: '↙' },
+    { name: '西', arrow: '←' }, { name: '西北', arrow: '↖' }
+  ];
+
+  const CHAR_VARIANT_MAP = {
+    '臺': '台', '裡': '里', '峯': '峰', '羣': '群', '邨': '村', '舘': '館', '庄': '莊'
+  };
+
+  const TYPO_PHRASE_MAP = [
+    ['地頭港', '坔頭港'], ['坑頭港', '坔頭港'], ['泥頭港', '坔頭港'],
+    ['井水里', '汫水里'], ['淨水里', '汫水里'], ['清水里', '汫水里'], ['井水', '汫水'],
+    ['月金路', '月津路'], ['月精路', '月津路'],
+    ['朝秦路', '朝琴路'], ['潮琴路', '朝琴路'],
+    ['制水路', '治水路'], ['智水路', '治水路'],
+    ['番雅', '歡雅'], ['按內', '岸內'],
+    ['瓦僚', '瓦寮'], ['瓦遼', '瓦寮'],
+    ['窄港', '宅港'],
+    ['換昌', '煥昌'],
+    ['計生路', '濟生路'], ['繼生路', '濟生路'],
+    ['華中路', '華宗路'],
+    ['蜜枝', '密枝'], ['蜜汁', '密枝'],
+    ['彎丘', '灣丘'], ['灣邱', '灣丘'], ['灣秋', '灣丘'],
+    ['歸丹', '龜丹'], ['規丹', '龜丹'],
+    ['兆興', '照興'], ['趙興', '照興'],
+    ['路田', '鹿田'],
+    ['加拔', '茄拔'], ['家拔', '茄拔'],
+    ['姑錯', '辜厝'], ['孤錯', '辜厝'], ['古厝', '辜厝'], ['辜錯', '辜厝'],
+    ['沙倫', '沙崙'], ['沙輪', '沙崙'],
+    ['倫頂', '崙頂'],
+    ['馬廟', '媽廟'],
+    ['大談', '大潭'], ['大壇', '大潭'],
+    ['碑頭', '埤頭'], ['卑頭', '埤頭'], ['皮頭', '埤頭'],
+    ['旺來', '旺萊'], ['望來', '旺萊'],
+    ['關心路', '關新路'],
+    ['南熊路', '南雄路'],
+    ['歸洞', '龜洞']
+  ];
+
+  const FUZZY_CHAR_MAP = {
+    '坔': '地', '汫': '井', '埤': '碑', '崙': '倫', '寮': '僚', '厝': '錯', '塩': '鹽'
+  };
+
+  function toHalfWidth(str) {
+    return str
+      .replace(/[\uFF01-\uFF5E]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+      .replace(/\u3000/g, ' ');
+  }
+
+  function chineseNumToArabic(str) {
+    const numMap = { '零': 0, '〇': 0, '一': 1, '二': 2, '兩': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+    return str.replace(/([零〇一二兩三四五六七八九十百]+)(?=[路街段巷弄號樓鄰])/g, (match) => {
+      if (/^[零〇一二兩三四五六七八九]+$/.test(match)) {
+        return match.split('').map((c) => numMap[c]).join('');
+      }
+      let total = 0, current = 0;
+      for (const ch of match) {
+        if (ch === '百') { total += (current || 1) * 100; current = 0; }
+        else if (ch === '十') { total += (current || 1) * 10; current = 0; }
+        else if (numMap[ch] !== undefined) { current = numMap[ch]; }
+      }
+      return String(total + current);
+    });
+  }
+
+  function correctAddress(rawInput) {
+    if (!rawInput || typeof rawInput !== 'string') return '';
+    let addr = toHalfWidth(rawInput).trim();
+    addr = addr.replace(/(\d+)\s+(\d+號)/g, '$1之$2');
+    addr = addr.replace(/\s+/g, '');
+    addr = addr.replace(/(\d+)[-－—~～附](\d+)/g, '$1之$2');
+    addr = addr.replace(/[臺裡峯羣邨舘庄]/g, (ch) => CHAR_VARIANT_MAP[ch] || ch);
+    for (const [typo, correct] of TYPO_PHRASE_MAP) {
+      if (addr.includes(typo)) addr = addr.split(typo).join(correct);
+    }
+    return addr;
+  }
+
+  function stripCityPrefix(str) {
+    return str.replace(/^(?:嘉義縣市|嘉義市|嘉義縣|嘉市|嘉縣)/, '');
+  }
+
+  function buildSearchKeys(rawInput) {
+    const corrected = correctAddress(rawInput);
+    const base = stripCityPrefix(chineseNumToArabic(corrected));
+    const fuzzyBase = base.replace(/[坔汫埤崙寮厝塩]/g, (ch) => FUZZY_CHAR_MAP[ch] || ch);
+    const compactKey = fuzzyBase
+      .replace(/\d+鄰/g, '')
+      .replace(/里/g, '')
+      .replace(/([\u4e00-\u9fa5]{2,4})\1/g, '$1');
+    return { corrected, fullKey: fuzzyBase, compactKey };
+  }
+
+  let hydrants = [];
+  let deferredInstallPrompt = null;
+  let lastHitSentAt = 0;
+  const addrIndexMemory = new Map();
+
+  let map = null;
+  let mapLayerGroup = null;
+  let hydrantMarkers = [];
+
+  const $ = (id) => document.getElementById(id);
+  const dbCount = $('dbCount');
+  const globalQueryCountEl = $('globalQueryCount');
+  const appMetaInfoEl = $('appMetaInfo');
+  const statusBar = $('statusBar');
+  const mapWrap = $('mapWrap');
+  const resultHeader = $('resultHeader');
+  const resultTitle = $('resultTitle');
+  const resultMeta = $('resultMeta');
+  const hydrantList = $('hydrantList');
+  const districtSelect = $('districtSelect');
+  const addrInput = $('addrInput');
+  const addrCandidates = $('addrCandidates');
+  const coordInput = $('coordInput');
+  const packModal = $('packModal');
+  const distGrid = $('distGrid');
+  const guideModal = $('guideModal');
+  const suggestModal = $('suggestModal');
+  const pwaInstallBtn = $('pwaInstallBtn');
+
+  function formatDateTime(dateObj) {
+    if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${dateObj.getFullYear()}/${pad(dateObj.getMonth() + 1)}/${pad(dateObj.getDate())} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+  }
+
+  async function renderAppMeta(lastModifiedHeader = '') {
+    if (!appMetaInfoEl) return;
+    let updatedStr = '';
+    if (lastModifiedHeader) updatedStr = formatDateTime(new Date(lastModifiedHeader));
+    if (!updatedStr) {
+      try {
+        const res = await fetch('./data/hydrants.json', { method: 'HEAD', cache: 'no-cache' });
+        const lm = res.headers.get('Last-Modified');
+        if (lm) updatedStr = formatDateTime(new Date(lm));
+      } catch (_) {}
+    }
+    appMetaInfoEl.textContent = updatedStr
+      ? `版本：${APP_VERSION} ｜ 資料更新：${updatedStr}`
+      : `版本：${APP_VERSION}`;
+  }
+
+  async function loadConfigDistricts() {
+    try {
+      const res = await fetch('./config.json', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const cfg = await res.json();
+      if (cfg && Array.isArray(cfg.districts) && cfg.districts.length > 0) {
+        CHIAYI_DISTRICTS = cfg.districts;
+      }
+    } catch (_) {}
+  }
+
+  async function init() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    await loadConfigDistricts();
+    initDistrictSelect();
+    initInstallPrompt();
+    bindEvents();
+    renderAppMeta();
+    loadHydrants(false);
+
+    renderGlobalQueryCount(getCachedGlobalCount());
+    syncGlobalQueryCount(false);
+
+    if (!localStorage.getItem(GUIDE_KEY)) {
+      guideModal.classList.add('open');
+    }
+  }
+
+  function getCachedGlobalCount() {
+    const raw = localStorage.getItem(GLOBAL_COUNT_CACHE_KEY);
+    if (raw === null) return null;
+    const num = Number(raw);
+    return Number.isFinite(num) && num >= 0 ? num : null;
+  }
+
+  function renderGlobalQueryCount(count) {
+    if (!globalQueryCountEl) return;
+    if (typeof count === 'number' && Number.isFinite(count)) {
+      globalQueryCountEl.textContent = Math.floor(count).toLocaleString();
+    } else {
+      globalQueryCountEl.textContent = '--';
+    }
+  }
+
+  async function syncGlobalQueryCount(shouldIncrement = false) {
+    if (shouldIncrement) {
+      const now = Date.now();
+      if (now - lastHitSentAt < 3000) return;
+      lastHitSentAt = now;
+    }
+
+    const cached = getCachedGlobalCount();
+    if (cached !== null) {
+      renderGlobalQueryCount(cached + (shouldIncrement ? 1 : 0));
+    }
+
+    if (!GLOBAL_COUNTER_URL || GLOBAL_COUNTER_URL.includes('你的部署ID')) return;
+
+    try {
+      const endpoint = `${GLOBAL_COUNTER_URL}?action=${shouldIncrement ? 'hit' : 'get'}&city=${encodeURIComponent(CITY_NAME)}&_t=${Date.now()}`;
+      const res = await fetch(endpoint, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.ok && typeof data.total === 'number') {
+        localStorage.setItem(GLOBAL_COUNT_CACHE_KEY, String(data.total));
+        renderGlobalQueryCount(data.total);
+      }
+    } catch {}
+  }
+
+  function initMap() {
+    if (map || typeof L === 'undefined') return;
+    const nlscEmap = L.tileLayer(
+      'https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}',
+      { attribution: '© 國土測繪中心', maxZoom: 19 }
+    );
+    const nlscPhoto = L.tileLayer(
+      'https://wmts.nlsc.gov.tw/wmts/PHOTO2/default/GoogleMapsCompatible/{z}/{y}/{x}',
+      { attribution: '© 國土測繪中心正射影像', maxZoom: 19 }
+    );
+    map = L.map('map', { center: [23.481382, 120.452696], zoom: 16, layers: [nlscEmap] });
+    L.control.layers({ '臺灣通用地圖': nlscEmap, '衛星影像': nlscPhoto }, null, { position: 'topright' }).addTo(map);
+    mapLayerGroup = L.layerGroup().addTo(map);
+  }
+
+  function initInstallPrompt() {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      pwaInstallBtn.style.display = 'block';
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      pwaInstallBtn.style.display = 'none';
+    });
+  }
+
+  function initDistrictSelect() {
+    const saved = localStorage.getItem('chiayiLastDistrict');
+    const defaultDist = (saved && CHIAYI_DISTRICTS.includes(saved))
+      ? saved
+      : (CHIAYI_DISTRICTS.includes('東區') ? '東區' : CHIAYI_DISTRICTS[0]);
+    districtSelect.innerHTML = CHIAYI_DISTRICTS
+      .map((d) => `<option value="${escapeHtml(d)}"${d === defaultDist ? ' selected' : ''}>${escapeHtml(d)}</option>`)
+      .join('');
+    districtSelect.addEventListener('change', () => {
+      localStorage.setItem('chiayiLastDistrict', districtSelect.value);
+      addrCandidates.innerHTML = '';
+    });
+  }
+
+  function closeGuide(markSeen = true) {
+    if (markSeen) localStorage.setItem(GUIDE_KEY, '1');
+    guideModal.classList.remove('open');
+  }
+
+  function detectDistrict(raw) {
+    const clean = stripCityPrefix(correctAddress(raw));
+    for (const d of CHIAYI_DISTRICTS) {
+      if (clean.startsWith(d)) return d;
+    }
+    return null;
+  }
+
+  function bindEvents() {
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        $('panel-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    $('gpsBtn').addEventListener('click', handleGPS);
+    $('addrSearchBtn').addEventListener('click', handleAddressSearch);
+    addrInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleAddressSearch(); });
+
+    addrInput.addEventListener('input', () => {
+      const detected = detectDistrict(addrInput.value);
+      if (detected && districtSelect.value !== detected) {
+        districtSelect.value = detected;
+        localStorage.setItem('chiayiLastDistrict', detected);
+        addrCandidates.innerHTML = '';
+      }
+    });
+
+    $('coordSearchBtn').addEventListener('click', handleCoordSearch);
+    coordInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleCoordSearch(); });
+
+    $('openGuideBtn').addEventListener('click', () => guideModal.classList.add('open'));
+    $('closeGuideBtn').addEventListener('click', () => closeGuide(true));
+    $('guideDoneBtn').addEventListener('click', () => closeGuide(true));
+    guideModal.addEventListener('click', (e) => { if (e.target === guideModal) closeGuide(true); });
+
+    $('openSuggestBtn').addEventListener('click', () => {
+      $('suggestMsg').textContent = '';
+      suggestModal.classList.add('open');
+    });
+    $('closeSuggestBtn').addEventListener('click', () => suggestModal.classList.remove('open'));
+    suggestModal.addEventListener('click', (e) => { if (e.target === suggestModal) suggestModal.classList.remove('open'); });
+    $('submitSuggestBtn').addEventListener('click', submitSuggestion);
+
+    pwaInstallBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      pwaInstallBtn.style.display = 'none';
+    });
+
+    $('guideGpsBtn').addEventListener('click', () => { closeGuide(true); handleGPS(); });
+    $('guidePackBtn').addEventListener('click', () => { closeGuide(true); openPackModal(); });
+
+    $('openPackBtn').addEventListener('click', openPackModal);
+    $('closePackBtn').addEventListener('click', () => packModal.classList.remove('open'));
+    packModal.addEventListener('click', (e) => { if (e.target === packModal) packModal.classList.remove('open'); });
+    $('downloadAllBtn').addEventListener('click', downloadAllDistricts);
+    $('refreshHydrantsBtn').addEventListener('click', () => loadHydrants(true));
+  }
+
+  async function submitSuggestion() {
+    const sender = $('suggestSender').value.trim();
+    const message = $('suggestText').value.trim();
+    const msgEl = $('suggestMsg');
+    const btn = $('submitSuggestBtn');
+
+    if (!message) {
+      msgEl.textContent = '請先輸入建議內容。';
+      return;
+    }
+
+    btn.disabled = true;
+    msgEl.textContent = '傳送中...';
+
+    try {
+      const qs = new URLSearchParams({
+        action: 'suggest',
+        city: CITY_NAME,
+        version: APP_VERSION,
+        sender,
+        message,
+        _t: String(Date.now())
+      });
+      await fetch(`${GLOBAL_COUNTER_URL}?${qs.toString()}`, { mode: 'no-cors', cache: 'no-store' });
+      $('suggestText').value = '';
+      msgEl.textContent = '已送出，感謝你的建議！';
+      setTimeout(() => suggestModal.classList.remove('open'), 900);
+    } catch (_) {
+      msgEl.textContent = '目前無法連線，請確認網路狀態後再試一次。';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function showStatus(msg, type = 'info') {
+    statusBar.textContent = msg;
+    statusBar.className = 'status-bar show' + (type === 'error' ? ' error' : type === 'warn' ? ' warn' : '');
+  }
+
+  function hideStatus() { statusBar.className = 'status-bar'; }
+
+  async function loadHydrants(forceNetwork = false) {
+    try {
+      dbCount.textContent = '載入中...';
+      const url = './data/hydrants.json';
+      let res;
+      if (forceNetwork) {
+        res = await fetch(url, { cache: 'no-store' });
+        if (res.ok && 'caches' in window) {
+          const cache = await caches.open(CORE_CACHE);
+          await cache.put(url, res.clone());
+        }
+      } else {
+        res = await fetch(url);
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      renderAppMeta(res.headers.get('Last-Modified') || '');
+      hydrants = await res.json();
+      dbCount.textContent = `${hydrants.length.toLocaleString()} 支`;
+      if (forceNetwork) showStatus(`已更新消防栓圖資，共 ${hydrants.length.toLocaleString()} 支。`);
+    } catch {
+      dbCount.textContent = '載入失敗';
+      showStatus('無法讀取 ./data/hydrants.json，請確認檔案已部署。', 'error');
+    }
+  }
+
+  function handleGPS() {
+    if (!navigator.geolocation) {
+      showStatus('此裝置不支援 GPS 定位。', 'error');
+      return;
+    }
+    showStatus('正在取得手機 GPS 座標...');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude, accuracy } = pos.coords;
+        hideStatus();
+        searchNearby(latitude, longitude, `GPS 定位 (±${Math.round(accuracy)}m)`);
+      },
+      (err) => {
+        const mapErr = {
+          1: '未允許定位權限，請至瀏覽器設定開啟位置權限。',
+          2: '無法取得 GPS 訊號，請移至空曠處重試。',
+          3: 'GPS 定位逾時，請再試一次。'
+        };
+        showStatus(mapErr[err.code] || 'GPS 定位失敗。', 'error');
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
+    );
+  }
+
+  function addrUrl(dist) { return `./data/addr/${encodeURIComponent(dist)}.json`; }
+
+  async function loadDistrictIndex(dist) {
+    if (addrIndexMemory.has(dist)) return addrIndexMemory.get(dist);
+    const res = await fetch(addrUrl(dist));
+    if (!res.ok) throw new Error(`無法讀取 ${dist} 門牌資料`);
+    const rawList = await res.json();
+    if (!Array.isArray(rawList)) throw new Error(`${dist} 門牌格式不符`);
+
+    const indexed = rawList.map((item) => {
+      const label = String(item[0] || '');
+      const lat = Number(item[1]);
+      const lng = Number(item[2]);
+      const baseKeys = buildSearchKeys(dist + label);
+      const numMatch = label.match(/(\d+)號/);
+      const laneMatch = label.match(/(\d+巷)/);
+      const alleyMatch = label.match(/(\d+弄)/);
+      const roadPart = label.replace(/\d+巷.*$/, '').replace(/\d+弄.*$/, '').replace(/\d+.*$/, '');
+
+      return {
+        label,
+        li: '',
+        lat,
+        lng,
+        roadFuzzy: buildSearchKeys(roadPart).compactKey,
+        lane: laneMatch ? laneMatch[1] : '0巷',
+        alley: alleyMatch ? alleyMatch[1] : '0弄',
+        baseNum: numMatch ? parseInt(numMatch[1], 10) : NaN,
+        isFloor: /[樓層室]/.test(label),
+        fullKey: baseKeys.fullKey,
+        compactKey: baseKeys.compactKey,
+        liCompactKey: baseKeys.compactKey
+      };
+    }).filter((e) => Number.isFinite(e.lat) && Number.isFinite(e.lng) && e.label);
+
+    addrIndexMemory.set(dist, indexed);
+    return indexed;
+  }
+
+  async function handleAddressSearch() {
+    const raw = addrInput.value.trim();
+    addrCandidates.innerHTML = '';
+    if (!raw) { showStatus('請輸入路名與門牌號碼。', 'warn'); return; }
+
+    const detected = detectDistrict(raw);
+    if (detected && districtSelect.value !== detected) {
+      districtSelect.value = detected;
+      localStorage.setItem('chiayiLastDistrict', detected);
+    }
+    const dist = districtSelect.value;
+
+    showStatus(`正在查詢 ${dist} 門牌資料...`);
+    let indexedList;
+    try {
+      indexedList = await loadDistrictIndex(dist);
+    } catch {
+      showStatus(`無法取得 ${dist} 門牌資料，請確認檔案已部署或網路連線。`, 'error');
+      return;
+    }
+
+    const correctedRaw = stripCityPrefix(correctAddress(raw));
+    const queryWithDist = correctedRaw.startsWith(dist) ? correctedRaw : dist + correctedRaw;
+    const qKeys = buildSearchKeys(queryWithDist);
+    const wasTypoFixed = correctedRaw !== stripCityPrefix(toHalfWidth(raw).replace(/\s+/g, ''));
+    const fixHint = wasTypoFixed ? `（已自動修正為：${correctedRaw}）` : '';
+
+    const scored = [];
+    for (const entry of indexedList) {
+      let score = 0;
+      if (entry.fullKey === qKeys.fullKey) {
+        score = 100;
+      } else if (entry.compactKey === qKeys.compactKey || entry.liCompactKey === qKeys.compactKey) {
+        score = 90;
+      } else if (entry.compactKey.includes(qKeys.compactKey) || entry.liCompactKey.includes(qKeys.compactKey)) {
+        score = 70;
+      } else {
+        continue;
+      }
+      if (!entry.isFloor) score += 5;
+      scored.push({ score, entry });
+    }
+
+    if (scored.length > 0) {
+      scored.sort((a, b) => b.score - a.score);
+      const topScore = scored[0].score;
+
+      if (topScore >= 90) {
+        const best = scored[0].entry;
+        if (wasTypoFixed) showStatus(`已自動修正查詢詞為「${correctedRaw}」並完成定位。`);
+        else hideStatus();
+        searchNearby(best.lat, best.lng, `${dist}${best.label}`);
+        return;
+      }
+
+      const nonFloor = scored.filter((s) => !s.entry.isFloor);
+      const topList = (nonFloor.length > 0 ? nonFloor : scored).slice(0, 25);
+      showStatus(`找到 ${scored.length} 筆相關門牌${fixHint}，請點選下方門牌定位：`);
+      renderCandidates(topList.map((s) => s.entry), dist);
+      return;
+    }
+
+    const stripped = qKeys.compactKey.startsWith(dist) ? qKeys.compactKey.slice(dist.length) : qKeys.compactKey;
+    const m = stripped.match(/^(.+?)(?:(\d+)巷)?(?:(\d+)弄)?(\d+)(?:之\d+)?號?$/);
+    if (m) {
+      const roadQ = m[1];
+      const laneQ = m[2] ? `${m[2]}巷` : null;
+      const alleyQ = m[3] ? `${m[3]}弄` : null;
+      const targetNum = parseInt(m[4], 10);
+
+      let pool = indexedList.filter((e) => !e.isFloor && (e.roadFuzzy === roadQ || e.roadFuzzy.includes(roadQ)));
+      if (laneQ) {
+        const sameLane = pool.filter((e) => e.lane === laneQ);
+        if (sameLane.length > 0) pool = sameLane;
+      }
+      if (alleyQ) {
+        const sameAlley = pool.filter((e) => e.alley === alleyQ);
+        if (sameAlley.length > 0) pool = sameAlley;
+      }
+
+      let bestEntry = null, bestDiff = Infinity;
+      for (const e of pool) {
+        if (!Number.isNaN(e.baseNum)) {
+          const diff = Math.abs(e.baseNum - targetNum);
+          if (diff < bestDiff) { bestDiff = diff; bestEntry = e; }
+        }
+      }
+
+      if (bestEntry) {
+        showStatus(`未找到精確門牌${fixHint}，已自動定位至同路最接近門牌：${dist}${bestEntry.label}`, 'warn');
+        searchNearby(bestEntry.lat, bestEntry.lng, `${dist}${bestEntry.label}`);
+        return;
+      }
+    }
+
+    showStatus(`在 ${dist} 找不到「${raw}」相關門牌${fixHint}，請確認路名或行政區。`, 'error');
+  }
+
+  function renderCandidates(entries, dist) {
+    addrCandidates.innerHTML = entries.map((e, idx) => `
+      <button class="cand-item" type="button" data-idx="${idx}">
+        <span>${escapeHtml(e.label)}</span>
+        <span class="li">${escapeHtml(dist)}</span>
+      </button>`).join('');
+
+    addrCandidates.querySelectorAll('.cand-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const e = entries[Number(btn.dataset.idx)];
+        addrCandidates.innerHTML = '';
+        hideStatus();
+        searchNearby(e.lat, e.lng, `${dist}${e.label}`);
+      });
+    });
+  }
+
+  function handleCoordSearch() {
+    const raw = coordInput.value.trim();
+    if (!raw) { showStatus('請貼上經緯度座標。', 'warn'); return; }
+    const nums = raw.match(/-?\d{1,3}\.\d+/g);
+    if (!nums || nums.length < 2) {
+      showStatus('無法解析座標，請輸入如 23.481382, 120.452696 的格式。', 'error');
+      return;
+    }
+    let lat = parseFloat(nums[0]), lng = parseFloat(nums[1]);
+    if (lat > 100 && lng < 50) [lat, lng] = [lng, lat];
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      showStatus('座標數值超出合理範圍。', 'error');
+      return;
+    }
+    hideStatus();
+    searchNearby(lat, lng, `座標 (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
+  }
+
+  function haversineM(lat1, lng1, lat2, lng2) {
+    const R = 6371000, rad = Math.PI / 180;
+    const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function getCompass(lat1, lng1, lat2, lng2) {
+    const rad = Math.PI / 180, dLng = (lng2 - lng1) * rad;
+    const y = Math.sin(dLng) * Math.cos(lat2 * rad);
+    const x = Math.cos(lat1 * rad) * Math.sin(lat2 * rad) - Math.sin(lat1 * rad) * Math.cos(lat2 * rad) * Math.cos(dLng);
+    return COMPASS_8[Math.round(((Math.atan2(y, x) * 180 / Math.PI + 360) % 360) / 45) % 8];
+  }
+
+  function renderMap(centerLat, centerLng, label, items) {
+    mapWrap.classList.add('show');
+    initMap();
+    if (!map) return;
+
+    mapLayerGroup.clearLayers();
+    hydrantMarkers = [];
+
+    L.circle([centerLat, centerLng], {
+      radius: SEARCH_RADIUS_M,
+      color: '#38bdf8', weight: 1.5, dashArray: '6, 6',
+      fillColor: '#38bdf8', fillOpacity: 0.06
+    }).addTo(mapLayerGroup);
+
+    const centerIcon = L.divIcon({ className: '', html: '<div class="center-pin"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+    L.marker([centerLat, centerLng], { icon: centerIcon, zIndexOffset: 500 })
+      .bindPopup(`<div class="popup-box"><strong>查詢點</strong><div class="popup-meta">${escapeHtml(label)}</div></div>`)
+      .addTo(mapLayerGroup);
+
+    const bounds = L.latLngBounds([[centerLat, centerLng]]);
+
+    items.forEach((item, idx) => {
+      const t = HYDRANT_TYPES[item.typeCode] || { label: `型式 ${item.typeCode}`, pin: 'pin-above' };
+      const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}&travelmode=driving`;
+      const panoUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${item.lat},${item.lng}`;
+
+      const icon = L.divIcon({
+        className: '',
+        html: `<div class="h-pin ${t.pin}">${idx + 1}</div>`,
+        iconSize: [26, 26], iconAnchor: [13, 13]
+      });
+
+      const marker = L.marker([item.lat, item.lng], { icon })
+        .bindPopup(`
+          <div class="popup-box">
+            <strong>#${idx + 1} ${t.label}</strong>
+            <div class="popup-meta">${escapeHtml(item.road)}<br>${Math.round(item.dist)}m（${item.compass.arrow} ${item.compass.name}）</div>
+            <div class="popup-btns">
+              <a class="nav" href="${navUrl}" target="_blank" rel="noopener">導航前往</a>
+              <a class="pano" href="${panoUrl}" target="_blank" rel="noopener">360° 街景</a>
+            </div>
+          </div>
+        `)
+        .addTo(mapLayerGroup);
+
+      hydrantMarkers.push(marker);
+      bounds.extend([item.lat, item.lng]);
+    });
+
+    setTimeout(() => {
+      map.invalidateSize();
+      if (items.length > 0) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 17 });
+      else map.setView([centerLat, centerLng], 16);
+    }, 80);
+  }
+
+  function searchNearby(lat, lng, label) {
+    if (!hydrants.length) {
+      showStatus('消防栓資料庫尚未載入完成，請稍候重試。', 'error');
+      return;
+    }
+
+    syncGlobalQueryCount(true);
+
+    const latMargin = 0.006, lngMargin = 0.0065, found = [];
+    for (let i = 0; i < hydrants.length; i++) {
+      const h = hydrants[i];
+      if (Math.abs(h[1] - lat) > latMargin || Math.abs(h[2] - lng) > lngMargin) continue;
+      const dist = haversineM(lat, lng, h[1], h[2]);
+      if (dist <= SEARCH_RADIUS_M) {
+        const cleanId = (h[0] && h[0] !== 'nan') ? String(h[0]) : '未登載';
+        found.push({
+          id: cleanId,
+          lat: h[1],
+          lng: h[2],
+          typeCode: h[3],
+          road: h[4] || `消防栓編號 ${cleanId}`,
+          dist,
+          compass: getCompass(lat, lng, h[1], h[2])
+        });
+      }
+    }
+
+    found.sort((a, b) => a.dist - b.dist);
+    const top = found.slice(0, MAX_RESULTS);
+
+    renderMap(lat, lng, label, top);
+
+    resultHeader.style.display = 'flex';
+    resultTitle.textContent = label;
+    resultMeta.textContent = `500m 內共 ${found.length} 支（顯示 ${top.length} 支）`;
+
+    if (top.length === 0) {
+      hydrantList.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">方圓 ${SEARCH_RADIUS_M} 公尺內查無消防栓資料。</div>`;
+      return;
+    }
+
+    hydrantList.innerHTML = top.map((item, idx) => {
+      const t = HYDRANT_TYPES[item.typeCode] || { label: `型式代碼 ${item.typeCode}`, cls: 'type-above' };
+      const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}&travelmode=driving`;
+      const panoUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${item.lat},${item.lng}`;
+
+      return `
+        <article class="hydrant-card" data-idx="${idx}">
+          <div class="h-top">
+            <div class="h-left">
+              <div class="h-badges">
+                <span class="rank">#${idx + 1}</span>
+                <span class="type-badge ${t.cls}">${t.label}</span>
+              </div>
+              <div class="h-road">${escapeHtml(item.road)}</div>
+              <div class="h-id">座標：${item.lat.toFixed(5)}, ${item.lng.toFixed(5)}</div>
+            </div>
+            <div class="h-right">
+              <div class="h-dist">${Math.round(item.dist)}<small>m</small></div>
+              <div class="h-dir">${item.compass.arrow} ${item.compass.name}</div>
+            </div>
+          </div>
+          <div class="h-actions">
+            <a class="act-btn act-nav" href="${navUrl}" target="_blank" rel="noopener">導航前往</a>
+            <a class="act-btn act-pano" href="${panoUrl}" target="_blank" rel="noopener">360° 街景</a>
+          </div>
+        </article>`;
+    }).join('');
+
+    hydrantList.querySelectorAll('.hydrant-card').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('a')) return;
+        const idx = Number(card.dataset.idx);
+        const marker = hydrantMarkers[idx];
+        if (marker && map) {
+          mapWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          map.setView(marker.getLatLng(), 18, { animate: true });
+          marker.openPopup();
+        }
+      });
+    });
+  }
+
+  async function getCachedDistrictSet() {
+    const set = new Set();
+    if (!('caches' in window)) return set;
+    const cache = await caches.open(ADDR_CACHE);
+    const keys = await cache.keys();
+    for (const req of keys) {
+      const decoded = decodeURIComponent(req.url);
+      for (const d of CHIAYI_DISTRICTS) {
+        if (decoded.endsWith(`/data/addr/${d}.json`)) set.add(d);
+      }
+    }
+    return set;
+  }
+
+  async function openPackModal() {
+    packModal.classList.add('open');
+    await renderDistGrid();
+  }
+
+  async function renderDistGrid() {
+    const cachedSet = await getCachedDistrictSet();
+    distGrid.innerHTML = CHIAYI_DISTRICTS.map((d) => {
+      const ok = cachedSet.has(d);
+      return `<button class="dist-chip${ok ? ' cached' : ''}" type="button" data-dist="${escapeHtml(d)}">
+        <span>${escapeHtml(d)}</span>
+        <small>${ok ? '已快取' : '點擊下載'}</small>
+      </button>`;
+    }).join('');
+
+    distGrid.querySelectorAll('.dist-chip').forEach((btn) => {
+      btn.addEventListener('click', () => toggleDistrictCache(btn.dataset.dist, btn));
+    });
+  }
+
+  async function toggleDistrictCache(dist, btn) {
+    if (!('caches' in window)) return;
+    const cache = await caches.open(ADDR_CACHE);
+    const url = addrUrl(dist);
+    if (btn.classList.contains('cached')) {
+      await cache.delete(url);
+      addrIndexMemory.delete(dist);
+      await renderDistGrid();
+      return;
+    }
+    btn.querySelector('small').textContent = '下載中...';
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error();
+      await cache.put(url, res);
+      await renderDistGrid();
+    } catch {
+      btn.querySelector('small').textContent = '失敗';
+    }
+  }
+
+  async function downloadAllDistricts() {
+    if (!('caches' in window)) return;
+    const wrap = $('packProgress'), text = $('packProgressText'), fill = $('packProgressFill');
+    wrap.style.display = 'flex';
+    const cache = await caches.open(ADDR_CACHE);
+    const cachedSet = await getCachedDistrictSet();
+    let done = 0, fail = 0;
+
+    for (const dist of CHIAYI_DISTRICTS) {
+      if (!cachedSet.has(dist)) {
+        text.textContent = `正在下載 ${dist} (${done + 1}/${CHIAYI_DISTRICTS.length})...`;
+        try {
+          const url = addrUrl(dist);
+          const res = await fetch(url);
+          if (res.ok) await cache.put(url, res);
+          else fail++;
+        } catch { fail++; }
+      }
+      done++;
+      fill.style.width = `${Math.round((done / CHIAYI_DISTRICTS.length) * 100)}%`;
+    }
+    text.textContent = fail === 0 ? `全部 ${CHIAYI_DISTRICTS.length} 區門牌下載完成！` : `下載完成（${fail} 區失敗）。`;
+    await renderDistGrid();
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
