@@ -1,4 +1,4 @@
-const CORE_CACHE = 'chiayi-hydrant-map-core-v8';
+const CORE_CACHE = 'chiayi-hydrant-map-core-v9';
 const ADDR_CACHE = 'chiayi-hydrant-addr-v2';
 
 const CORE_ASSETS = [
