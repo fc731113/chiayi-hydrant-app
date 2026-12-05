@@ -1,4 +1,4 @@
-const CACHE_NAME = "chiayi-hydrant-pwa-v2";
+const CACHE_NAME = "chiayi-hydrant-pwa-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -30,6 +30,27 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  const isDynamicCore =
+    event.request.mode === "navigate" ||
+    url.pathname.endsWith(".html") ||
+    url.pathname.endsWith("config.json") ||
+    url.pathname.endsWith("sw.js");
+
+  if (isDynamicCore) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
@@ -39,7 +60,7 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }
         return res;
-      }).catch(() => cached);
+      });
     })
   );
 });
