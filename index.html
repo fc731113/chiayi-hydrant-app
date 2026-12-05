@@ -348,8 +348,8 @@
     <div id="map"></div>
     <div class="map-legend">
       <span class="leg-item"><span class="leg-dot" style="background:#22c55e"></span>查詢點</span>
-      <span class="leg-item"><span class="leg-dot" style="background:#dc2626"></span>地上單口</span>
-      <span class="leg-item"><span class="leg-dot" style="background:#d97706"></span>地上雙口</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#dc2626"></span>地上式單口</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#d97706"></span>地上式雙口</span>
       <span class="leg-item"><span class="leg-dot" style="background:#0284c7"></span>地下式</span>
       <span class="leg-item" style="margin-left:auto;">點擊下方卡片可連動地圖</span>
     </div>
@@ -373,7 +373,7 @@
     <span>|</span>
     <button id="openSuggestBtn" class="link-btn" type="button">系統建議</button>
   </div>
-  <div id="appMetaInfo" class="footer-meta">版本：v2.1.0 ｜ 資料更新：讀取中...</div>
+  <div id="appMetaInfo" class="footer-meta">版本：v2.1.1 ｜ 資料更新：讀取中...</div>
 </footer>
 
 <div id="suggestModal" class="modal-backdrop">
@@ -458,9 +458,9 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v2.1.0';
+  const APP_VERSION = 'v2.1.1';
   const CITY_NAME = '嘉義縣市';
-  const CORE_CACHE = 'chiayi-hydrant-map-core-v8';
+  const CORE_CACHE = 'chiayi-hydrant-map-core-v9';
   const ADDR_CACHE = 'chiayi-hydrant-addr-v2';
   const GUIDE_KEY = 'chiayiHydrantGuideSeen_v1';
   const GLOBAL_COUNTER_URL = 'https://script.google.com/macros/s/AKfycbxKVrtzLM1rvpBSJMIniZWxivydTqd8aLaLf_iPQqoXkAdbPXXEA0ZWJYwP-f9IQFeSyw/exec';
@@ -468,13 +468,13 @@
   const SEARCH_RADIUS_M = 500;
   const MAX_RESULTS = 20;
 
-  const HYDRANT_TYPES = {
-    0: { label: '地上雙口', cls: 'type-above-dual', pin: 'pin-dual' },
-    1: { label: '地上單口', cls: 'type-above', pin: 'pin-above' },
-    2: { label: '地下雙口', cls: 'type-under', pin: 'pin-under' },
-    3: { label: '地下單口', cls: 'type-under', pin: 'pin-under' },
-    4: { label: '消防栓', cls: 'type-above', pin: 'pin-above' },
-    5: { label: '消防栓', cls: 'type-above', pin: 'pin-above' }
+  let HYDRANT_TYPES = {
+    0: { label: '地上式單口', cls: 'type-above', pin: 'pin-above' },
+    1: { label: '地上打倒安全式單口', cls: 'type-above', pin: 'pin-above' },
+    2: { label: '地上式雙口', cls: 'type-above-dual', pin: 'pin-dual' },
+    3: { label: '地上打倒安全式雙口', cls: 'type-above-dual', pin: 'pin-dual' },
+    4: { label: '地下式單口', cls: 'type-under', pin: 'pin-under' },
+    5: { label: '地下式雙口', cls: 'type-under', pin: 'pin-under' }
   };
 
   let CHIAYI_DISTRICTS = [
@@ -579,6 +579,13 @@
     return { corrected, fullKey: fuzzyBase, compactKey };
   }
 
+  function cleanHydrantRoad(rawRoad, fallbackId) {
+    const base = String(rawRoad || '').trim();
+    if (!base) return `消防栓編號 ${fallbackId}`;
+    const cleaned = base.replace(/[（(][^（）()]*[）)]\s*$/, '').trim();
+    return cleaned || base;
+  }
+
   let hydrants = [];
   let deferredInstallPrompt = null;
   let lastHitSentAt = 0;
@@ -637,6 +644,18 @@
       const cfg = await res.json();
       if (cfg && Array.isArray(cfg.districts) && cfg.districts.length > 0) {
         CHIAYI_DISTRICTS = cfg.districts;
+      }
+      if (cfg && cfg.hydrantTypes && typeof cfg.hydrantTypes === 'object') {
+        for (const [code, info] of Object.entries(cfg.hydrantTypes)) {
+          if (info && info.label) {
+            const existing = HYDRANT_TYPES[code] || { cls: 'type-above', pin: 'pin-above' };
+            HYDRANT_TYPES[code] = {
+              label: info.label,
+              cls: info.cls || existing.cls,
+              pin: info.pin || existing.pin
+            };
+          }
+        }
       }
     } catch (_) {}
   }
@@ -1165,7 +1184,7 @@
           lat: h[1],
           lng: h[2],
           typeCode: h[3],
-          road: h[4] || `消防栓編號 ${cleanId}`,
+          road: cleanHydrantRoad(h[4], cleanId),
           dist,
           compass: getCompass(lat, lng, h[1], h[2])
         });
