@@ -1,20 +1,49 @@
 {
-  "appTitle": "嘉義消防栓查詢",
-  "shortName": "嘉義消防栓",
-  "regionName": "嘉義縣市",
-  "defaultCenter": [23.475, 120.447],
+  "appName": "〇〇縣市消防栓查詢",
+  "unitName": "〇〇縣市政府消防局",
+  "version": "v3.1.0-std",
+  "updatedAt": "2026/12/08",
+  "cityPrefixes": [
+    "嘉義市",
+    "嘉義縣"
+  ],
+  "defaultCenter": [
+    23.475,
+    120.447
+  ],
   "defaultZoom": 13,
-  "searchRadiusMeters": 500,
-  "dataFiles": {
-    "hydrants": "data/hydrants.json",
-    "addrDir": "data/addr/"
+  "districts": [
+    "東區",
+    "西區",
+    "中埔鄉",
+    "六腳鄉",
+    "大埔鄉",
+    "大林鎮",
+    "太保市",
+    "布袋鎮",
+    "新港鄉",
+    "朴子市",
+    "東石鄉",
+    "梅山鄉",
+    "民雄鄉",
+    "水上鄉",
+    "溪口鄉",
+    "番路鄉",
+    "竹崎鄉",
+    "義竹鄉",
+    "阿里山鄉",
+    "鹿草鄉"
+  ],
+  "gasCounterUrl": "",
+  "city": "嘉義",
+  "title": "嘉義水源查詢",
+  "subtitle": "消防栓極速定位系統（嘉義市・嘉義縣）",
+  "defaultDistrict": "東區",
+  "counterUrl": "https://script.google.com/macros/s/AKfycbxKVrtzLM1rvpBSJMIniZWxivydTqd8aLaLf_iPQqoXkAdbPXXEA0ZWJYwP-f9IQFeSyw/exec",
+  "typoPhraseMap": {
+    "台": "臺"
   },
-  "hydrantTypes": {
-    "0": { "label": "地上式單口", "shortLabel": "地上單口", "color": "#ef4444", "group": "above" },
-    "1": { "label": "地上打倒安全式單口", "shortLabel": "防撞單口", "color": "#f97316", "group": "above" },
-    "2": { "label": "地上式雙口", "shortLabel": "地上雙口", "color": "#eab308", "group": "above" },
-    "3": { "label": "地上打倒安全式雙口", "shortLabel": "防撞雙口", "color": "#f59e0b", "group": "above" },
-    "4": { "label": "地下式單口", "shortLabel": "地下單口", "color": "#3b82f6", "group": "below" },
-    "5": { "label": "地下式雙口", "shortLabel": "地下雙口", "color": "#2563eb", "group": "below" }
-  }
+  "cityCode": "cy",
+  "searchRadiusMeters": 500,
+  "maxResults": 25
 }

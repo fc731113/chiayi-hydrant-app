@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#0b0f19" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="嘉義水源查詢" />
-  <title>嘉義水源查詢</title>
+  <meta name="apple-mobile-web-app-title" content="雙北水源查詢" />
+  <title>消防栓水源查詢系統</title>
 
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
@@ -162,7 +162,7 @@
       border: 3px solid #fff; box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.35);
     }
 
-    .popup-box { font-family: inherit; min-width: 190px; color: #0f172a; }
+    .popup-box { font-family: inherit; min-width: 196px; color: #0f172a; }
     .popup-box strong { font-size: 0.95rem; }
     .popup-meta { font-size: 0.82rem; color: #475569; margin: 4px 0 8px; }
     .popup-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -291,6 +291,13 @@
       background: none; border: none; color: var(--accent);
       font-size: 0.82rem; font-weight: 700; cursor: pointer; padding: 0; text-decoration: underline;
     }
+
+    #map, .leaflet-container, .leaflet-pane, .leaflet-tile-pane, .leaflet-marker-pane {
+      -webkit-user-select: none !important;
+      user-select: none !important;
+      -webkit-touch-callout: none !important;
+      touch-action: none;
+    }
   </style>
 </head>
 <body>
@@ -299,8 +306,8 @@
   <div class="brand">
     <img class="unit-logo" src="./assets/unit-logo.png" alt="單位圖示" onerror="this.style.display='none'" />
     <div class="brand-text">
-      <span class="brand-title">嘉義水源查詢</span>
-      <span class="brand-sub">消防栓極速定位系統</span>
+      <span id="brandTitle" class="brand-title">雙北水源查詢</span>
+      <span id="brandSub" class="brand-sub">消防栓極速定位系統</span>
     </div>
   </div>
   <div class="header-actions">
@@ -328,17 +335,17 @@
     <div id="panel-addr" class="panel active">
       <div class="row">
         <select id="districtSelect" aria-label="選擇行政區" style="flex: 0 0 38%;"></select>
-        <input id="addrInput" type="text" placeholder="例：東區中山路162號 或 民雄鄉..." autocomplete="off" />
+        <input id="addrInput" type="text" placeholder="輸入路街巷弄與門牌號碼，例：北新路三段200號" autocomplete="off" />
       </div>
       <button id="addrSearchBtn" class="btn-search" type="button">查詢門牌周邊水源</button>
-      <div class="hint">支援自動辨識行政區、語音/常見錯字自動修正、散村門牌與國字數字轉換。</div>
+      <div class="hint">支援自動辨識行政區、語音/常見錯字自動修正與國字數字轉換。</div>
       <div id="addrCandidates" class="candidates"></div>
     </div>
 
     <div id="panel-coord" class="panel">
-      <input id="coordInput" type="text" placeholder="貼上座標，例：23.481382, 120.452696" autocomplete="off" />
+      <input id="coordInput" type="text" placeholder="貼上「緯度, 經度」或 Google 地圖長按插針座標／分享連結" autocomplete="off" />
       <button id="coordSearchBtn" class="btn-search" type="button">查詢座標周邊水源</button>
-      <div class="hint">支援「緯度, 經度」、空白分隔或含座標的 Google Maps 連結。</div>
+      <div class="hint">支援「緯度, 經度」、空白分隔或含座標的 Google 地圖連結；純店家連結若無座標請改用長按插針。</div>
     </div>
   </section>
 
@@ -348,10 +355,10 @@
     <div id="map"></div>
     <div class="map-legend">
       <span class="leg-item"><span class="leg-dot" style="background:#22c55e"></span>查詢點</span>
-      <span class="leg-item"><span class="leg-dot" style="background:#dc2626"></span>地上式單口</span>
-      <span class="leg-item"><span class="leg-dot" style="background:#d97706"></span>地上式雙口</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#dc2626"></span>地上單口</span>
+      <span class="leg-item"><span class="leg-dot" style="background:#d97706"></span>地上雙口</span>
       <span class="leg-item"><span class="leg-dot" style="background:#0284c7"></span>地下式</span>
-      <span class="leg-item" style="margin-left:auto;">點擊下方卡片可連動地圖</span>
+      <span class="leg-item" style="margin-left:auto;">長按地圖可定點查詢｜點擊下方卡片可連動地圖</span>
     </div>
   </section>
 
@@ -373,7 +380,7 @@
     <span>|</span>
     <button id="openSuggestBtn" class="link-btn" type="button">系統建議</button>
   </div>
-  <div id="appMetaInfo" class="footer-meta">版本：v2.1.1 ｜ 資料更新：讀取中...</div>
+  <div id="appMetaInfo" class="footer-meta">版本：v3.1.0-std ｜ 資料更新：讀取中...</div>
 </footer>
 
 <div id="suggestModal" class="modal-backdrop">
@@ -384,7 +391,7 @@
     </div>
     <div class="modal-body">
       <div class="hint">歡迎回報缺栓、門牌偏差、錯字或操作建議（系統設計 BY 臺南消防 保舜）。</div>
-      <input id="suggestSender" type="text" placeholder="單位／稱呼（選填，例：嘉義市／東區分隊）" autocomplete="off" />
+      <input id="suggestSender" type="text" placeholder="單位／稱呼（選填，例：雙北分隊／外勤人員）" autocomplete="off" />
       <textarea id="suggestText" rows="4" placeholder="請輸入建議內容或問題描述..."></textarea>
       <button id="submitSuggestBtn" class="btn-search" type="button">送出建議</button>
       <div id="suggestMsg" class="hint"></div>
@@ -393,16 +400,16 @@
 </div>
 
 <div id="guideModal" class="modal-backdrop">
-  <div class="modal" role="dialog" aria-modal="true" aria-label="首次使用快速設定">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="使用說明與快速設定">
     <div class="modal-head">
-      <h2>首次使用快速設定（3 步驟）</h2>
-      <button id="closeGuideBtn" class="btn-close" type="button">略過</button>
+      <h2>使用說明與快速設定</h2>
+      <button id="closeGuideBtn" class="btn-close" type="button">關閉</button>
     </div>
     <div class="modal-body">
       <div class="guide-banner">
         <img src="./assets/unit-logo.png" alt="單位圖示" onerror="this.style.display='none'" />
         <div>
-          <div style="font-weight:800;font-size:0.98rem;">嘉義水源查詢系統</div>
+          <div id="guideTitle" style="font-weight:800;font-size:0.98rem;">雙北水源查詢</div>
           <div style="font-size:0.8rem;color:var(--muted);">系統設計 BY 臺南消防 保舜</div>
         </div>
       </div>
@@ -428,6 +435,15 @@
         <button id="guidePackBtn" class="guide-action" type="button">前往下載轄區門牌包</button>
       </div>
 
+      <div class="guide-step">
+        <div class="guide-step-title"><span class="guide-num">4</span>查詢、導航與 360° 街景操作</div>
+        <ul>
+          <li><strong>查詢上限</strong>：每次查詢顯示方圓 500m 內最近最多 <strong>25 支</strong>消防栓。</li>
+          <li><strong>導航與街景</strong>：點選每張卡片下方或地圖彈窗的「<strong>導航前往</strong>」與「<strong>360° 街景</strong>」，即可直接開啟 Google 地圖路線或街景畫面。</li>
+          <li><strong>地圖連動與底圖</strong>：點選下方消防栓卡片會自動放大並置中該標記；地圖右上角可切換「臺灣通用地圖」、「OpenStreetMap」與「衛星影像」。</li>
+        </ul>
+      </div>
+
       <button id="guideDoneBtn" class="btn-guide-done" type="button">開始使用（之後不再自動顯示）</button>
     </div>
   </div>
@@ -436,13 +452,13 @@
 <div id="packModal" class="modal-backdrop">
   <div class="modal" role="dialog" aria-modal="true" aria-label="轄區門牌包管理">
     <div class="modal-head">
-      <h2>轄區門牌包（嘉義縣市 20 區）</h2>
+      <h2 id="packModalTitle">轄區門牌包</h2>
       <button id="closePackBtn" class="btn-close" type="button">關閉</button>
     </div>
     <div class="modal-body">
       <div class="hint">點擊行政區預先快取門牌資料（再次點擊已下載區可刪除）。</div>
       <div class="pack-tools">
-        <button id="downloadAllBtn" class="btn-tool primary" type="button">下載全部 20 區</button>
+        <button id="downloadAllBtn" class="btn-tool primary" type="button">下載全部轄區</button>
         <button id="refreshHydrantsBtn" class="btn-tool" type="button">更新消防栓圖資</button>
       </div>
       <div id="packProgress" class="progress-wrap">
@@ -458,31 +474,25 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = 'v2.1.1';
-  const CITY_NAME = '嘉義縣市';
-  const CORE_CACHE = 'chiayi-hydrant-map-core-v9';
-  const ADDR_CACHE = 'chiayi-hydrant-addr-v2';
-  const GUIDE_KEY = 'chiayiHydrantGuideSeen_v1';
-  const GLOBAL_COUNTER_URL = 'https://script.google.com/macros/s/AKfycbxKVrtzLM1rvpBSJMIniZWxivydTqd8aLaLf_iPQqoXkAdbPXXEA0ZWJYwP-f9IQFeSyw/exec';
-  const GLOBAL_COUNT_CACHE_KEY = 'chiayiHydrantGlobalCountCache_v1';
+  const APP_VERSION = 'v3.1.0-std';
+  const CORE_CACHE = 'cy-data-v1';
+  const ADDR_CACHE = 'cy-addr-v1';
+  const GUIDE_KEY = 'hydrantGuideSeen_v1';
+  const DEFAULT_COUNTER_URL = 'https://script.google.com/macros/s/AKfycbxKVrtzLM1rvpBSJMIniZWxivydTqd8aLaLf_iPQqoXkAdbPXXEA0ZWJYwP-f9IQFeSyw/exec';
   const SEARCH_RADIUS_M = 500;
-  const MAX_RESULTS = 20;
+  const MAX_RESULTS = 25;
 
-  let HYDRANT_TYPES = {
-    0: { label: '地上式單口', cls: 'type-above', pin: 'pin-above' },
-    1: { label: '地上打倒安全式單口', cls: 'type-above', pin: 'pin-above' },
-    2: { label: '地上式雙口', cls: 'type-above-dual', pin: 'pin-dual' },
-    3: { label: '地上打倒安全式雙口', cls: 'type-above-dual', pin: 'pin-dual' },
-    4: { label: '地下式單口', cls: 'type-under', pin: 'pin-under' },
-    5: { label: '地下式雙口', cls: 'type-under', pin: 'pin-under' }
+  const HYDRANT_TYPES = {
+    '地上單口': { label: '地上單口', cls: 'type-above', pin: 'pin-above' },
+    '地上雙口': { label: '地上雙口', cls: 'type-above-dual', pin: 'pin-dual' },
+    '地下式': { label: '地下式', cls: 'type-under', pin: 'pin-under' },
+    '0': { label: '地上單口', cls: 'type-above', pin: 'pin-above' },
+    '1': { label: '地上單口', cls: 'type-above', pin: 'pin-above' },
+    '2': { label: '地上雙口', cls: 'type-above-dual', pin: 'pin-dual' },
+    '3': { label: '地上雙口', cls: 'type-above-dual', pin: 'pin-dual' },
+    '4': { label: '地下式', cls: 'type-under', pin: 'pin-under' },
+    '5': { label: '地下式', cls: 'type-under', pin: 'pin-under' }
   };
-
-  let CHIAYI_DISTRICTS = [
-    '中埔鄉', '六腳鄉', '大埔鄉', '大林鎮', '太保市',
-    '布袋鎮', '新港鄉', '朴子市', '東區', '東石鄉',
-    '梅山鄉', '民雄鄉', '水上鄉', '溪口鄉', '番路鄉',
-    '竹崎鄉', '義竹鄉', '西區', '阿里山鄉', '鹿草鄉'
-  ];
 
   const COMPASS_8 = [
     { name: '北', arrow: '↑' }, { name: '東北', arrow: '↗' },
@@ -495,42 +505,33 @@
     '臺': '台', '裡': '里', '峯': '峰', '羣': '群', '邨': '村', '舘': '館', '庄': '莊'
   };
 
-  const TYPO_PHRASE_MAP = [
-    ['地頭港', '坔頭港'], ['坑頭港', '坔頭港'], ['泥頭港', '坔頭港'],
-    ['井水里', '汫水里'], ['淨水里', '汫水里'], ['清水里', '汫水里'], ['井水', '汫水'],
-    ['月金路', '月津路'], ['月精路', '月津路'],
-    ['朝秦路', '朝琴路'], ['潮琴路', '朝琴路'],
-    ['制水路', '治水路'], ['智水路', '治水路'],
-    ['番雅', '歡雅'], ['按內', '岸內'],
-    ['瓦僚', '瓦寮'], ['瓦遼', '瓦寮'],
-    ['窄港', '宅港'],
-    ['換昌', '煥昌'],
-    ['計生路', '濟生路'], ['繼生路', '濟生路'],
-    ['華中路', '華宗路'],
-    ['蜜枝', '密枝'], ['蜜汁', '密枝'],
-    ['彎丘', '灣丘'], ['灣邱', '灣丘'], ['灣秋', '灣丘'],
-    ['歸丹', '龜丹'], ['規丹', '龜丹'],
-    ['兆興', '照興'], ['趙興', '照興'],
-    ['路田', '鹿田'],
-    ['加拔', '茄拔'], ['家拔', '茄拔'],
-    ['姑錯', '辜厝'], ['孤錯', '辜厝'], ['古厝', '辜厝'], ['辜錯', '辜厝'],
-    ['沙倫', '沙崙'], ['沙輪', '沙崙'],
-    ['倫頂', '崙頂'],
-    ['馬廟', '媽廟'],
-    ['大談', '大潭'], ['大壇', '大潭'],
-    ['碑頭', '埤頭'], ['卑頭', '埤頭'], ['皮頭', '埤頭'],
-    ['旺來', '旺萊'], ['望來', '旺萊'],
-    ['關心路', '關新路'],
-    ['南熊路', '南雄路'],
-    ['歸洞', '龜洞']
-  ];
-
   const FUZZY_CHAR_MAP = {
     '坔': '地', '汫': '井', '埤': '碑', '崙': '倫', '寮': '僚', '厝': '錯', '塩': '鹽'
   };
 
+  let CONFIG = {
+    city: '雙北',
+    title: '雙北水源查詢',
+    subtitle: '消防栓極速定位系統',
+    version: APP_VERSION,
+    updatedAt: '',
+    defaultCenter: [25.033, 121.517],
+    defaultDistrict: '板橋區',
+    districts: [],
+    counterUrl: DEFAULT_COUNTER_URL,
+    typoPhraseMap: []
+  };
+
+  function globalCountCacheKey() {
+    return `hydrantGlobalCountCache_${CONFIG.city || 'default'}`;
+  }
+
+  function lastDistrictKey() {
+    return `lastDistrict_${CONFIG.city || 'default'}`;
+  }
+
   function toHalfWidth(str) {
-    return str
+    return String(str || '')
       .replace(/[\uFF01-\uFF5E]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
       .replace(/\u3000/g, ' ');
   }
@@ -551,6 +552,24 @@
     });
   }
 
+  function applyTypoMap(str) {
+    let s = str;
+    const mapData = CONFIG.typoPhraseMap;
+    if (!mapData) return s;
+    if (Array.isArray(mapData)) {
+      for (const pair of mapData) {
+        if (Array.isArray(pair) && pair.length >= 2 && pair[0]) {
+          s = s.split(pair[0]).join(pair[1]);
+        }
+      }
+    } else if (typeof mapData === 'object') {
+      for (const [wrong, right] of Object.entries(mapData)) {
+        if (wrong) s = s.split(wrong).join(right);
+      }
+    }
+    return s;
+  }
+
   function correctAddress(rawInput) {
     if (!rawInput || typeof rawInput !== 'string') return '';
     let addr = toHalfWidth(rawInput).trim();
@@ -558,14 +577,41 @@
     addr = addr.replace(/\s+/g, '');
     addr = addr.replace(/(\d+)[-－—~～附](\d+)/g, '$1之$2');
     addr = addr.replace(/[臺裡峯羣邨舘庄]/g, (ch) => CHAR_VARIANT_MAP[ch] || ch);
-    for (const [typo, correct] of TYPO_PHRASE_MAP) {
-      if (addr.includes(typo)) addr = addr.split(typo).join(correct);
-    }
+    addr = applyTypoMap(addr);
     return addr;
   }
 
   function stripCityPrefix(str) {
-    return str.replace(/^(?:嘉義縣市|嘉義市|嘉義縣|嘉市|嘉縣)/, '');
+    let s = String(str || '');
+    if (Array.isArray(CONFIG.cityPrefixes)) {
+      for (const p of CONFIG.cityPrefixes) {
+        const normP = String(p || '').replace(/臺/g, '台');
+        if (normP && s.startsWith(normP)) s = s.slice(normP.length);
+      }
+    }
+    return s.replace(/^(?:(?:台|臺)(?:北|中|南|東)(?:市|縣)|(?:新北|桃園|高雄|嘉義|基隆|新竹)(?:市|縣))/, '');
+  }
+
+  function buildRuralFallbacks(key) {
+    const out = [];
+    const seen = new Set([key]);
+    const push = (k, tag, exactScore, prefixScore, incScore) => {
+      if (k && !seen.has(k)) {
+        seen.add(k);
+        out.push({ key: k, tag, exactScore, prefixScore, incScore });
+      }
+    };
+    const normDash = key.replace(/(\d+)[-－—~～](\d+)/g, '$1之$2');
+    push(normDash, 'dash->之', 99, 94, 78);
+    const dropVillage = normDash.replace(/^[^路街巷弄號段0-9]{1,4}[村里](?:[0-9]+鄰)?(?!(?:大道|[路街0-9巷弄號段]))/, '');
+    push(dropVillage, 'dropVillage', 98, 92, 76);
+    const keepVillageName = normDash.replace(/^([^路街巷弄號段0-9]{1,4})[村里](?:[0-9]+鄰)?(?=[0-9巷弄])/, '$1');
+    push(keepVillageName, 'keepVillageName', 97, 90, 74);
+    const mainFromFull = normDash.replace(/(\d+)之\d+(號?)$/, '$1$2');
+    push(mainFromFull, 'mainFromFull', 92, 86, 70);
+    const mainFromDrop = dropVillage.replace(/(\d+)之\d+(號?)$/, '$1$2');
+    push(mainFromDrop, 'mainFromDrop', 90, 84, 68);
+    return out;
   }
 
   function buildSearchKeys(rawInput) {
@@ -577,13 +623,6 @@
       .replace(/里/g, '')
       .replace(/([\u4e00-\u9fa5]{2,4})\1/g, '$1');
     return { corrected, fullKey: fuzzyBase, compactKey };
-  }
-
-  function cleanHydrantRoad(rawRoad, fallbackId) {
-    const base = String(rawRoad || '').trim();
-    if (!base) return `消防栓編號 ${fallbackId}`;
-    const cleaned = base.replace(/[（(][^（）()]*[）)]\s*$/, '').trim();
-    return cleaned || base;
   }
 
   let hydrants = [];
@@ -615,6 +654,12 @@
   const suggestModal = $('suggestModal');
   const pwaInstallBtn = $('pwaInstallBtn');
 
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
   function formatDateTime(dateObj) {
     if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return '';
     const pad = (n) => String(n).padStart(2, '0');
@@ -623,8 +668,12 @@
 
   async function renderAppMeta(lastModifiedHeader = '') {
     if (!appMetaInfoEl) return;
-    let updatedStr = '';
-    if (lastModifiedHeader) updatedStr = formatDateTime(new Date(lastModifiedHeader));
+    const version = CONFIG.version || APP_VERSION;
+    let updatedStr = CONFIG.updatedAt ? String(CONFIG.updatedAt) : '';
+
+    if (!updatedStr && lastModifiedHeader) {
+      updatedStr = formatDateTime(new Date(lastModifiedHeader));
+    }
     if (!updatedStr) {
       try {
         const res = await fetch('./data/hydrants.json', { method: 'HEAD', cache: 'no-cache' });
@@ -632,40 +681,34 @@
         if (lm) updatedStr = formatDateTime(new Date(lm));
       } catch (_) {}
     }
+
     appMetaInfoEl.textContent = updatedStr
-      ? `版本：${APP_VERSION} ｜ 資料更新：${updatedStr}`
-      : `版本：${APP_VERSION}`;
+      ? `版本：${version} ｜ 資料更新：${updatedStr}`
+      : `版本：${version}`;
   }
 
-  async function loadConfigDistricts() {
-    try {
-      const res = await fetch('./config.json', { cache: 'no-cache' });
-      if (!res.ok) return;
-      const cfg = await res.json();
-      if (cfg && Array.isArray(cfg.districts) && cfg.districts.length > 0) {
-        CHIAYI_DISTRICTS = cfg.districts;
-      }
-      if (cfg && cfg.hydrantTypes && typeof cfg.hydrantTypes === 'object') {
-        for (const [code, info] of Object.entries(cfg.hydrantTypes)) {
-          if (info && info.label) {
-            const existing = HYDRANT_TYPES[code] || { cls: 'type-above', pin: 'pin-above' };
-            HYDRANT_TYPES[code] = {
-              label: info.label,
-              cls: info.cls || existing.cls,
-              pin: info.pin || existing.pin
-            };
-          }
-        }
-      }
-    } catch (_) {}
+  function buildNavUrl(lat, lng) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
+  }
+
+  function buildPanoUrl(lat, lng) {
+    return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
   }
 
   async function init() {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
-    await loadConfigDistricts();
-    initDistrictSelect();
+
+    try {
+      const cfgRes = await fetch('./config.json', { cache: 'no-store' });
+      if (cfgRes.ok) {
+        const loaded = await cfgRes.json();
+        CONFIG = { ...CONFIG, ...loaded };
+      }
+    } catch (_) {}
+
+    applyConfigToUI();
     initInstallPrompt();
     bindEvents();
     renderAppMeta();
@@ -679,8 +722,32 @@
     }
   }
 
+  function applyConfigToUI() {
+    document.title = CONFIG.title || '雙北水源查詢';
+    $('brandTitle').textContent = CONFIG.title || '雙北水源查詢';
+    $('brandSub').textContent = CONFIG.subtitle || '消防栓極速定位系統';
+    $('guideTitle').textContent = CONFIG.title || '雙北水源查詢';
+    $('packModalTitle').textContent = `轄區門牌包（${CONFIG.city || ''} ${CONFIG.districts.length} 區）`;
+    $('downloadAllBtn').textContent = `下載全部 ${CONFIG.districts.length} 區`;
+
+    const saved = localStorage.getItem(lastDistrictKey());
+    const initialDist = (saved && CONFIG.districts.includes(saved))
+      ? saved
+      : (CONFIG.defaultDistrict && CONFIG.districts.includes(CONFIG.defaultDistrict)
+          ? CONFIG.defaultDistrict
+          : (CONFIG.districts[0] || ''));
+
+    districtSelect.innerHTML = (CONFIG.districts || [])
+      .map((d) => `<option value="${escapeHtml(d)}"${d === initialDist ? ' selected' : ''}>${escapeHtml(d)}</option>`)
+      .join('');
+    districtSelect.addEventListener('change', () => {
+      localStorage.setItem(lastDistrictKey(), districtSelect.value);
+      addrCandidates.innerHTML = '';
+    });
+  }
+
   function getCachedGlobalCount() {
-    const raw = localStorage.getItem(GLOBAL_COUNT_CACHE_KEY);
+    const raw = localStorage.getItem(globalCountCacheKey());
     if (raw === null) return null;
     const num = Number(raw);
     return Number.isFinite(num) && num >= 0 ? num : null;
@@ -707,33 +774,97 @@
       renderGlobalQueryCount(cached + (shouldIncrement ? 1 : 0));
     }
 
-    if (!GLOBAL_COUNTER_URL || GLOBAL_COUNTER_URL.includes('你的部署ID')) return;
+    const counterUrl = CONFIG.counterUrl || DEFAULT_COUNTER_URL;
+    if (!counterUrl) return;
 
     try {
-      const endpoint = `${GLOBAL_COUNTER_URL}?action=${shouldIncrement ? 'hit' : 'get'}&city=${encodeURIComponent(CITY_NAME)}&_t=${Date.now()}`;
+      const endpoint = `${counterUrl}?action=${shouldIncrement ? 'hit' : 'get'}&city=${encodeURIComponent(CONFIG.city || '')}&_t=${Date.now()}`;
       const res = await fetch(endpoint, { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
-      if (data && data.ok && typeof data.total === 'number') {
-        localStorage.setItem(GLOBAL_COUNT_CACHE_KEY, String(data.total));
-        renderGlobalQueryCount(data.total);
+      const total = data.total ?? data.count ?? data.nationalTotal;
+      if ((data.ok || total !== undefined) && typeof total === 'number') {
+        localStorage.setItem(globalCountCacheKey(), String(total));
+        renderGlobalQueryCount(total);
       }
-    } catch {}
+    } catch (_) {}
   }
 
   function initMap() {
     if (map || typeof L === 'undefined') return;
+    const center = Array.isArray(CONFIG.defaultCenter) && CONFIG.defaultCenter.length === 2
+      ? CONFIG.defaultCenter
+      : [25.033, 121.517];
+
     const nlscEmap = L.tileLayer(
       'https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}',
       { attribution: '© 國土測繪中心', maxZoom: 19 }
+    );
+    const osmFallback = L.tileLayer(
+      'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { attribution: '© OpenStreetMap contributors', maxZoom: 19 }
     );
     const nlscPhoto = L.tileLayer(
       'https://wmts.nlsc.gov.tw/wmts/PHOTO2/default/GoogleMapsCompatible/{z}/{y}/{x}',
       { attribution: '© 國土測繪中心正射影像', maxZoom: 19 }
     );
-    map = L.map('map', { center: [23.481382, 120.452696], zoom: 16, layers: [nlscEmap] });
-    L.control.layers({ '臺灣通用地圖': nlscEmap, '衛星影像': nlscPhoto }, null, { position: 'topright' }).addTo(map);
+
+    map = L.map('map', { center, zoom: 16, preferCanvas: true, layers: [nlscEmap] });
+    bindMapLongPress(map);
+    L.control.layers(
+      { '臺灣通用地圖': nlscEmap, 'OpenStreetMap': osmFallback, '衛星影像': nlscPhoto },
+      null,
+      { position: 'topright' }
+    ).addTo(map);
     mapLayerGroup = L.layerGroup().addTo(map);
+  }
+
+  function triggerLongPressQuery(lat, lng) {
+    if (typeof lat !== 'number' || typeof lng !== 'number' || Number.isNaN(lat) || Number.isNaN(lng)) return;
+    if (coordInput) coordInput.value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    hideStatus();
+    searchNearby(lat, lng, `地圖長按點 (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
+  }
+
+  function bindMapLongPress(targetMap) {
+    if (!targetMap || targetMap._longPressBound) return;
+    targetMap._longPressBound = true;
+
+    targetMap.on('contextmenu', (e) => {
+      if (e && e.originalEvent && e.originalEvent.preventDefault) e.originalEvent.preventDefault();
+      if (e && e.latlng) triggerLongPressQuery(e.latlng.lat, e.latlng.lng);
+    });
+
+    const container = targetMap.getContainer();
+    let pressTimer = null;
+    let startPt = null;
+
+    container.addEventListener('touchstart', (ev) => {
+      if (!ev.touches || ev.touches.length !== 1) return;
+      const t = ev.touches[0];
+      startPt = { x: t.clientX, y: t.clientY };
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => {
+        if (!startPt) return;
+        const rect = container.getBoundingClientRect();
+        const latlng = targetMap.containerPointToLatLng([startPt.x - rect.left, startPt.y - rect.top]);
+        triggerLongPressQuery(latlng.lat, latlng.lng);
+        startPt = null;
+      }, 600);
+    }, { passive: true });
+
+    container.addEventListener('touchmove', (ev) => {
+      if (!startPt || !ev.touches || ev.touches.length !== 1) return;
+      const t = ev.touches[0];
+      if (Math.hypot(t.clientX - startPt.x, t.clientY - startPt.y) > 12) {
+        clearTimeout(pressTimer);
+        startPt = null;
+      }
+    }, { passive: true });
+
+    const cancelPress = () => { clearTimeout(pressTimer); startPt = null; };
+    container.addEventListener('touchend', cancelPress, { passive: true });
+    container.addEventListener('touchcancel', cancelPress, { passive: true });
   }
 
   function initInstallPrompt() {
@@ -748,20 +879,6 @@
     });
   }
 
-  function initDistrictSelect() {
-    const saved = localStorage.getItem('chiayiLastDistrict');
-    const defaultDist = (saved && CHIAYI_DISTRICTS.includes(saved))
-      ? saved
-      : (CHIAYI_DISTRICTS.includes('東區') ? '東區' : CHIAYI_DISTRICTS[0]);
-    districtSelect.innerHTML = CHIAYI_DISTRICTS
-      .map((d) => `<option value="${escapeHtml(d)}"${d === defaultDist ? ' selected' : ''}>${escapeHtml(d)}</option>`)
-      .join('');
-    districtSelect.addEventListener('change', () => {
-      localStorage.setItem('chiayiLastDistrict', districtSelect.value);
-      addrCandidates.innerHTML = '';
-    });
-  }
-
   function closeGuide(markSeen = true) {
     if (markSeen) localStorage.setItem(GUIDE_KEY, '1');
     guideModal.classList.remove('open');
@@ -769,7 +886,7 @@
 
   function detectDistrict(raw) {
     const clean = stripCityPrefix(correctAddress(raw));
-    for (const d of CHIAYI_DISTRICTS) {
+    for (const d of (CONFIG.districts || [])) {
       if (clean.startsWith(d)) return d;
     }
     return null;
@@ -793,7 +910,7 @@
       const detected = detectDistrict(addrInput.value);
       if (detected && districtSelect.value !== detected) {
         districtSelect.value = detected;
-        localStorage.setItem('chiayiLastDistrict', detected);
+        localStorage.setItem(lastDistrictKey(), detected);
         addrCandidates.innerHTML = '';
       }
     });
@@ -837,6 +954,7 @@
     const message = $('suggestText').value.trim();
     const msgEl = $('suggestMsg');
     const btn = $('submitSuggestBtn');
+    const counterUrl = CONFIG.counterUrl || DEFAULT_COUNTER_URL;
 
     if (!message) {
       msgEl.textContent = '請先輸入建議內容。';
@@ -849,13 +967,13 @@
     try {
       const qs = new URLSearchParams({
         action: 'suggest',
-        city: CITY_NAME,
-        version: APP_VERSION,
+        city: CONFIG.city || '雙北',
+        version: CONFIG.version || APP_VERSION,
         sender,
         message,
         _t: String(Date.now())
       });
-      await fetch(`${GLOBAL_COUNTER_URL}?${qs.toString()}`, { mode: 'no-cors', cache: 'no-store' });
+      await fetch(`${counterUrl}?${qs.toString()}`, { mode: 'no-cors', cache: 'no-store' });
       $('suggestText').value = '';
       msgEl.textContent = '已送出，感謝你的建議！';
       setTimeout(() => suggestModal.classList.remove('open'), 900);
@@ -892,7 +1010,7 @@
       hydrants = await res.json();
       dbCount.textContent = `${hydrants.length.toLocaleString()} 支`;
       if (forceNetwork) showStatus(`已更新消防栓圖資，共 ${hydrants.length.toLocaleString()} 支。`);
-    } catch {
+    } catch (_) {
       dbCount.textContent = '載入失敗';
       showStatus('無法讀取 ./data/hydrants.json，請確認檔案已部署。', 'error');
     }
@@ -924,38 +1042,75 @@
 
   function addrUrl(dist) { return `./data/addr/${encodeURIComponent(dist)}.json`; }
 
+  function formatKeyLabel(key) {
+    const [road, lane, alley, num] = key.split('|');
+    return `${road}${lane && lane !== '0巷' ? lane : ''}${alley && alley !== '0弄' ? alley : ''}${num || ''}`;
+  }
+
   async function loadDistrictIndex(dist) {
     if (addrIndexMemory.has(dist)) return addrIndexMemory.get(dist);
     const res = await fetch(addrUrl(dist));
     if (!res.ok) throw new Error(`無法讀取 ${dist} 門牌資料`);
-    const rawList = await res.json();
-    if (!Array.isArray(rawList)) throw new Error(`${dist} 門牌格式不符`);
+    const rawData = await res.json();
+    const indexed = [];
 
-    const indexed = rawList.map((item) => {
-      const label = String(item[0] || '');
-      const lat = Number(item[1]);
-      const lng = Number(item[2]);
-      const baseKeys = buildSearchKeys(dist + label);
-      const numMatch = label.match(/(\d+)號/);
-      const laneMatch = label.match(/(\d+巷)/);
-      const alleyMatch = label.match(/(\d+弄)/);
-      const roadPart = label.replace(/\d+巷.*$/, '').replace(/\d+弄.*$/, '').replace(/\d+.*$/, '');
+    if (Array.isArray(rawData)) {
+      for (const row of rawData) {
+        if (!Array.isArray(row) || row.length < 3) continue;
+        const label = String(row[0] || '');
+        const lat = Number(row[1]);
+        const lng = Number(row[2]);
+        if (!label || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
 
-      return {
-        label,
-        li: '',
-        lat,
-        lng,
-        roadFuzzy: buildSearchKeys(roadPart).compactKey,
-        lane: laneMatch ? laneMatch[1] : '0巷',
-        alley: alleyMatch ? alleyMatch[1] : '0弄',
-        baseNum: numMatch ? parseInt(numMatch[1], 10) : NaN,
-        isFloor: /[樓層室]/.test(label),
-        fullKey: baseKeys.fullKey,
-        compactKey: baseKeys.compactKey,
-        liCompactKey: baseKeys.compactKey
-      };
-    }).filter((e) => Number.isFinite(e.lat) && Number.isFinite(e.lng) && e.label);
+        const m = label.match(/^(.*?)(?:(\d+巷))?(?:(\d+弄))?(\d+號?.*)?$/);
+        const roadPart = m ? (m[1] || label) : label;
+        const lane = (m && m[2]) || '0巷';
+        const alley = (m && m[3]) || '0弄';
+        const numPart = (m && m[4]) || '';
+
+        const baseKeys = buildSearchKeys(dist + label);
+        indexed.push({
+          key: `${roadPart}|${lane}|${alley}|${numPart}`,
+          label,
+          li: row[3] ? String(row[3]).trim() : '',
+          lat,
+          lng,
+          roadFuzzy: buildSearchKeys(roadPart).compactKey,
+          lane,
+          alley,
+          baseNum: parseInt(numPart, 10),
+          isFloor: /[樓層室]/.test(numPart),
+          fullKey: baseKeys.fullKey,
+          compactKey: baseKeys.compactKey,
+          liCompactKey: baseKeys.compactKey
+        });
+      }
+    } else if (rawData && typeof rawData === 'object') {
+      for (const [key, val] of Object.entries(rawData)) {
+        const [lat, lng, li = ''] = val;
+        const parts = key.split('|');
+        const numPart = parts[3] || '';
+        const label = formatKeyLabel(key);
+        const baseKeys = buildSearchKeys(dist + label);
+        const liKeys = li ? buildSearchKeys(dist + li + label) : baseKeys;
+
+        indexed.push({
+          key,
+          label,
+          li,
+          lat,
+          lng,
+          roadFuzzy: buildSearchKeys(parts[0] || '').compactKey,
+          lane: parts[1] || '0巷',
+          alley: parts[2] || '0弄',
+          baseNum: parseInt(numPart, 10),
+          isFloor: /[樓層室]/.test(numPart),
+          fullKey: baseKeys.fullKey,
+          compactKey: baseKeys.compactKey,
+          liCompactKey: liKeys.compactKey
+        });
+      }
+    }
 
     addrIndexMemory.set(dist, indexed);
     return indexed;
@@ -969,7 +1124,7 @@
     const detected = detectDistrict(raw);
     if (detected && districtSelect.value !== detected) {
       districtSelect.value = detected;
-      localStorage.setItem('chiayiLastDistrict', detected);
+      localStorage.setItem(lastDistrictKey(), detected);
     }
     const dist = districtSelect.value;
 
@@ -977,7 +1132,7 @@
     let indexedList;
     try {
       indexedList = await loadDistrictIndex(dist);
-    } catch {
+    } catch (_) {
       showStatus(`無法取得 ${dist} 門牌資料，請確認檔案已部署或網路連線。`, 'error');
       return;
     }
@@ -987,6 +1142,12 @@
     const qKeys = buildSearchKeys(queryWithDist);
     const wasTypoFixed = correctedRaw !== stripCityPrefix(toHalfWidth(raw).replace(/\s+/g, ''));
     const fixHint = wasTypoFixed ? `（已自動修正為：${correctedRaw}）` : '';
+
+    const strippedForRural = qKeys.fullKey.startsWith(dist) ? qKeys.fullKey.slice(dist.length) : qKeys.fullKey;
+    const ruralFallbacks = buildRuralFallbacks(strippedForRural).map((fb) => ({
+      ...fb,
+      withDist: dist + fb.key
+    }));
 
     const scored = [];
     for (const entry of indexedList) {
@@ -998,7 +1159,16 @@
       } else if (entry.compactKey.includes(qKeys.compactKey) || entry.liCompactKey.includes(qKeys.compactKey)) {
         score = 70;
       } else {
-        continue;
+        for (const fb of ruralFallbacks) {
+          if (entry.fullKey === fb.withDist || entry.compactKey === fb.withDist) {
+            score = Math.max(score, fb.exactScore);
+          } else if (entry.fullKey.startsWith(fb.withDist) || entry.compactKey.startsWith(fb.withDist)) {
+            score = Math.max(score, fb.prefixScore);
+          } else if (entry.fullKey.includes(fb.withDist) || entry.compactKey.includes(fb.withDist)) {
+            score = Math.max(score, fb.incScore);
+          }
+        }
+        if (score === 0) continue;
       }
       if (!entry.isFloor) score += 5;
       scored.push({ score, entry });
@@ -1012,7 +1182,7 @@
         const best = scored[0].entry;
         if (wasTypoFixed) showStatus(`已自動修正查詢詞為「${correctedRaw}」並完成定位。`);
         else hideStatus();
-        searchNearby(best.lat, best.lng, `${dist}${best.label}`);
+        searchNearby(best.lat, best.lng, `${dist}${best.label}${best.li ? ` (${best.li})` : ''}`);
         return;
       }
 
@@ -1051,7 +1221,7 @@
 
       if (bestEntry) {
         showStatus(`未找到精確門牌${fixHint}，已自動定位至同路最接近門牌：${dist}${bestEntry.label}`, 'warn');
-        searchNearby(bestEntry.lat, bestEntry.lng, `${dist}${bestEntry.label}`);
+        searchNearby(bestEntry.lat, bestEntry.lng, `${dist}${bestEntry.label}${bestEntry.li ? ` (${bestEntry.li})` : ''}`);
         return;
       }
     }
@@ -1063,7 +1233,7 @@
     addrCandidates.innerHTML = entries.map((e, idx) => `
       <button class="cand-item" type="button" data-idx="${idx}">
         <span>${escapeHtml(e.label)}</span>
-        <span class="li">${escapeHtml(dist)}</span>
+        <span class="li">${escapeHtml(e.li)}</span>
       </button>`).join('');
 
     addrCandidates.querySelectorAll('.cand-item').forEach((btn) => {
@@ -1071,25 +1241,55 @@
         const e = entries[Number(btn.dataset.idx)];
         addrCandidates.innerHTML = '';
         hideStatus();
-        searchNearby(e.lat, e.lng, `${dist}${e.label}`);
+        searchNearby(e.lat, e.lng, `${dist}${e.label}${e.li ? ` (${e.li})` : ''}`);
       });
     });
   }
 
   function handleCoordSearch() {
     const raw = coordInput.value.trim();
-    if (!raw) { showStatus('請貼上經緯度座標。', 'warn'); return; }
-    const nums = raw.match(/-?\d{1,3}\.\d+/g);
-    if (!nums || nums.length < 2) {
-      showStatus('無法解析座標，請輸入如 23.481382, 120.452696 的格式。', 'error');
+    if (!raw) { showStatus('請輸入「緯度, 經度」或貼上 Google 地圖長按插針座標／連結。', 'warn'); return; }
+
+    let lat = null, lng = null;
+
+    // 優先擷取 Google 地圖常見座標片段（!3d緯度!4d經度、@緯度,經度、q=緯度,經度）
+    const d3d4 = raw.match(/!3d(-?\d{1,3}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/);
+    const atMatch = raw.match(/@(-?\d{1,3}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)/);
+    const qMatch = raw.match(/[?&](?:q|ll|query)=(-?\d{1,3}(?:\.\d+)?)[,%2C\s]+(-?\d{1,3}(?:\.\d+)?)/i);
+
+    if (d3d4) {
+      lat = parseFloat(d3d4[1]);
+      lng = parseFloat(d3d4[2]);
+    } else if (atMatch) {
+      lat = parseFloat(atMatch[1]);
+      lng = parseFloat(atMatch[2]);
+    } else if (qMatch) {
+      lat = parseFloat(qMatch[1]);
+      lng = parseFloat(qMatch[2]);
+    } else {
+      // 一般「緯度, 經度」、空白分隔或純文字內嵌座標
+      const nums = raw.match(/-?\d{1,3}\.\d+/g);
+      if (nums && nums.length >= 2) {
+        lat = parseFloat(nums[0]);
+        lng = parseFloat(nums[1]);
+      }
+    }
+
+    if (lat === null || lng === null || Number.isNaN(lat) || Number.isNaN(lng)) {
+      if (/https?:\/\//i.test(raw) || /goo\.gl\//i.test(raw)) {
+        showStatus('此連結未包含座標（可能為短網址或純店家名稱連結），請在 Google 地圖「長按插針」後複製座標或改輸入「緯度, 經度」。', 'warn');
+      } else {
+        showStatus('無法解析座標，請輸入如 24.9750, 121.5430 的格式，或改用 Google 地圖長按插針複製座標。', 'error');
+      }
       return;
     }
-    let lat = parseFloat(nums[0]), lng = parseFloat(nums[1]);
+
     if (lat > 100 && lng < 50) [lat, lng] = [lng, lat];
     if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-      showStatus('座標數值超出合理範圍。', 'error');
+      showStatus('座標數值超出合理範圍，請確認緯度與經度是否正確。', 'error');
       return;
     }
+
     hideStatus();
     searchNearby(lat, lng, `座標 (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
   }
@@ -1130,9 +1330,9 @@
     const bounds = L.latLngBounds([[centerLat, centerLng]]);
 
     items.forEach((item, idx) => {
-      const t = HYDRANT_TYPES[item.typeCode] || { label: `型式 ${item.typeCode}`, pin: 'pin-above' };
-      const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}&travelmode=driving`;
-      const panoUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${item.lat},${item.lng}`;
+      const t = HYDRANT_TYPES[String(item.typeCode)] || { label: `型式 ${item.typeCode}`, pin: 'pin-above' };
+      const navUrl = buildNavUrl(item.lat, item.lng);
+      const panoUrl = buildPanoUrl(item.lat, item.lng);
 
       const icon = L.divIcon({
         className: '',
@@ -1143,7 +1343,7 @@
       const marker = L.marker([item.lat, item.lng], { icon })
         .bindPopup(`
           <div class="popup-box">
-            <strong>#${idx + 1} ${t.label}</strong>
+            <strong>#${idx + 1} ${escapeHtml(t.label)}</strong>
             <div class="popup-meta">${escapeHtml(item.road)}<br>${Math.round(item.dist)}m（${item.compass.arrow} ${item.compass.name}）</div>
             <div class="popup-btns">
               <a class="nav" href="${navUrl}" target="_blank" rel="noopener">導航前往</a>
@@ -1184,7 +1384,7 @@
           lat: h[1],
           lng: h[2],
           typeCode: h[3],
-          road: cleanHydrantRoad(h[4], cleanId),
+          road: h[4] || `消防栓編號 ${cleanId}`,
           dist,
           compass: getCompass(lat, lng, h[1], h[2])
         });
@@ -1206,9 +1406,9 @@
     }
 
     hydrantList.innerHTML = top.map((item, idx) => {
-      const t = HYDRANT_TYPES[item.typeCode] || { label: `型式代碼 ${item.typeCode}`, cls: 'type-above' };
-      const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lng}&travelmode=driving`;
-      const panoUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${item.lat},${item.lng}`;
+      const t = HYDRANT_TYPES[String(item.typeCode)] || { label: `型式代碼 ${item.typeCode}`, cls: 'type-above' };
+      const navUrl = buildNavUrl(item.lat, item.lng);
+      const panoUrl = buildPanoUrl(item.lat, item.lng);
 
       return `
         <article class="hydrant-card" data-idx="${idx}">
@@ -1254,7 +1454,7 @@
     const keys = await cache.keys();
     for (const req of keys) {
       const decoded = decodeURIComponent(req.url);
-      for (const d of CHIAYI_DISTRICTS) {
+      for (const d of (CONFIG.districts || [])) {
         if (decoded.endsWith(`/data/addr/${d}.json`)) set.add(d);
       }
     }
@@ -1268,7 +1468,8 @@
 
   async function renderDistGrid() {
     const cachedSet = await getCachedDistrictSet();
-    distGrid.innerHTML = CHIAYI_DISTRICTS.map((d) => {
+    const list = CONFIG.districts || [];
+    distGrid.innerHTML = list.map((d) => {
       const ok = cachedSet.has(d);
       return `<button class="dist-chip${ok ? ' cached' : ''}" type="button" data-dist="${escapeHtml(d)}">
         <span>${escapeHtml(d)}</span>
@@ -1297,40 +1498,35 @@
       if (!res.ok) throw new Error();
       await cache.put(url, res);
       await renderDistGrid();
-    } catch {
+    } catch (_) {
       btn.querySelector('small').textContent = '失敗';
     }
   }
 
   async function downloadAllDistricts() {
     if (!('caches' in window)) return;
+    const list = CONFIG.districts || [];
     const wrap = $('packProgress'), text = $('packProgressText'), fill = $('packProgressFill');
     wrap.style.display = 'flex';
     const cache = await caches.open(ADDR_CACHE);
     const cachedSet = await getCachedDistrictSet();
     let done = 0, fail = 0;
 
-    for (const dist of CHIAYI_DISTRICTS) {
+    for (const dist of list) {
       if (!cachedSet.has(dist)) {
-        text.textContent = `正在下載 ${dist} (${done + 1}/${CHIAYI_DISTRICTS.length})...`;
+        text.textContent = `正在下載 ${dist} (${done + 1}/${list.length})...`;
         try {
           const url = addrUrl(dist);
           const res = await fetch(url);
           if (res.ok) await cache.put(url, res);
           else fail++;
-        } catch { fail++; }
+        } catch (_) { fail++; }
       }
       done++;
-      fill.style.width = `${Math.round((done / CHIAYI_DISTRICTS.length) * 100)}%`;
+      fill.style.width = `${Math.round((done / list.length) * 100)}%`;
     }
-    text.textContent = fail === 0 ? `全部 ${CHIAYI_DISTRICTS.length} 區門牌下載完成！` : `下載完成（${fail} 區失敗）。`;
+    text.textContent = fail === 0 ? `全部 ${list.length} 區門牌下載完成！` : `下載完成（${fail} 區失敗）。`;
     await renderDistGrid();
-  }
-
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, (c) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
   }
 
   init();

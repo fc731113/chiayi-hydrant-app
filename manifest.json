@@ -2,7 +2,7 @@
   "name": "嘉義消防栓查詢 PWA",
   "short_name": "嘉義消防栓",
   "description": "嘉義縣市消防栓與門牌離線查詢工具",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b1120",
@@ -27,5 +27,6 @@
       "type": "image/png",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "./"
 }
