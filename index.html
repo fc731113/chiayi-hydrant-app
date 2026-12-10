@@ -258,6 +258,13 @@
     }
     .guide-step p { margin: 0; font-size: 0.88rem; }
     .guide-step ul { margin: 0; padding-left: 18px; font-size: 0.84rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    .guide-subhead { font-size: 0.88rem; font-weight: 800; color: var(--text); margin-top: 2px; }
+    .guide-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .guide-table th, .guide-table td {
+      border: 1px solid var(--border); padding: 6px 7px; text-align: left; vertical-align: top;
+    }
+    .guide-table th { background: var(--surface-2); color: var(--text); font-weight: 800; }
+    .guide-table td { color: var(--muted); }
     .guide-action {
       padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border);
       background: var(--surface-2); color: var(--text); font-size: 0.9rem; font-weight: 700; cursor: pointer;
@@ -462,6 +469,123 @@
           <li><strong>地圖連動與底圖</strong>：點選下方消防栓卡片會自動放大並置中該標記；地圖右上角可切換「臺灣通用地圖」、「OpenStreetMap」與「衛星影像」。</li>
         </ul>
       </div>
+
+      <!-- SYSTEM_ARCH_AND_NOTES_START -->
+      <div class="guide-step">
+        <div class="guide-step-title"><span class="guide-num">5</span>系統架構及使用注意</div>
+
+        <div class="guide-subhead">一、系統用途與核心定位</div>
+        <p>本系統為個人開發之救災水源備援輔助查詢工具，主要定位為「當官方軟硬體（如救災救護指揮派遣系統、車載圖資終端、公務平板或內網系統）暫時無法取得、尚未配發、系統維護或現場無法正常使用時的備援查詢方案」。</p>
+        <ul>
+          <li><strong>適用情境</strong>：
+            <ul>
+              <li><strong>設備與系統備援</strong>：當公務平板不在手邊、車載終端故障、內網斷線，或支援／義消／幕僚人員手邊僅有個人手機時，開啟網頁即可查詢。</li>
+              <li><strong>快速預判與離線應急</strong>：出勤途中透過門牌或座標快速掌握周邊 500 公尺內水源分布，或於弱網／斷線環境下透過預先下載的快取資料進行離線應急查詢。</li>
+              <li><strong>輔助導航與街景確認</strong>：結合 Google 地圖路線導航與 360° 街景，協助在抵達現場前預先判讀消防栓周邊路幅與停車狀況。</li>
+            </ul>
+          </li>
+          <li><strong>定位邊界</strong>：本系統並非用來取代各縣市消防局之官方派遣與水源管理系統，而是作為「無官方設備可用時的輕量化隨身備援」與「第一線個人輔助參考」。</li>
+        </ul>
+
+        <div class="guide-subhead">二、系統技術參數一覽（v3.1.0-std）</div>
+        <p>本系統採用純靜態網頁（PWA）＋分區離線快取架構，核心水源圖資主要以台灣自來水公司及臺北自來水事業處（台水／北水）公開發布之消防栓資料為主，部分輔以格式相容之縣市政府公開資訊，手機開啟網頁即可查詢，也能加入主畫面當作獨立 App 使用。</p>
+        <table class="guide-table">
+          <thead>
+            <tr>
+              <th>項目</th>
+              <th>規格與說明</th>
+              <th>白話解釋</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>系統用途</strong></td>
+              <td>官方軟硬體暫時無法取得或無法使用時的隨身備援工具</td>
+              <td>公務平板不在身邊、系統維護或無內網權限時，用個人手機就能查</td>
+            </tr>
+            <tr>
+              <td><strong>系統版本</strong></td>
+              <td>v3.1.0-std</td>
+              <td>跨縣市統一標準版架構</td>
+            </tr>
+            <tr>
+              <td><strong>水源圖資來源</strong></td>
+              <td>主要為台灣自來水公司、臺北自來水事業處公開資料；部分參考格式相容之縣市公開資訊</td>
+              <td>以自來水事業單位公開之統一規格圖資為核心，部分輔以可對接之縣市公開資料</td>
+            </tr>
+            <tr>
+              <td><strong>搜尋半徑</strong></td>
+              <td>500 公尺</td>
+              <td>以查詢點為圓心，搜尋周圍 500 公尺內的消防栓</td>
+            </tr>
+            <tr>
+              <td><strong>顯示上限</strong></td>
+              <td>最多 25 支</td>
+              <td>500 公尺內符合的消防栓依距離由近到遠排序，最多顯示前 25 支</td>
+            </tr>
+            <tr>
+              <td><strong>定位與查詢方式</strong></td>
+              <td>手機 GPS、門牌地址、經緯度／地圖連結、地圖長按</td>
+              <td>支援一鍵定位、輸入門牌、貼座標或長按地圖直接查周邊</td>
+            </tr>
+            <tr>
+              <td><strong>地圖底圖</strong></td>
+              <td>臺灣通用地圖、OpenStreetMap、衛星影像</td>
+              <td>內政部國土測繪中心與開放街圖底圖，可依需求切換</td>
+            </tr>
+            <tr>
+              <td><strong>消防栓型式分類</strong></td>
+              <td>地上單口、地上雙口（含防撞型）、地下式</td>
+              <td>依型式代碼呈現不同顏色標記與標籤，方便快速辨識出水型態</td>
+            </tr>
+            <tr>
+              <td><strong>離線快取架構</strong></td>
+              <td>依縣市獨立 4 區快取（核心檔、消防栓主檔、門牌包、圖磚）</td>
+              <td>各縣市快取分開不互蓋；查過或下載過的門牌與圖磚可離線備援</td>
+            </tr>
+            <tr>
+              <td><strong>系統設計署名</strong></td>
+              <td>系統設計 BY 臺南消防 保舜</td>
+              <td>個人開發之輔助查詢工具，非官方搶救指揮系統</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="guide-subhead">三、核心運作邏輯（白話版）</div>
+        <ul>
+          <li><strong>1. 門牌查詢：先自動校對再找座標</strong>
+            <ul>
+              <li><strong>文字正規化</strong>：將全形轉半形、清除多餘空白、把國字數字（一、二、三…）轉為阿拉伯數字，並統一連字號為「之」。</li>
+              <li><strong>在地錯字與舊稱修正</strong>：自動辨識行政區，並套用各縣市錯字／舊鄉鎮市名對照表（例如「台→臺」或地方常見諧音字）進行校正。</li>
+              <li><strong>多層級比對與近鄰保底</strong>：優先比對精確門牌；若查無完全相符資料，會依序嘗試偏鄉村里／散村寫法比對，或自動定位到同一條路／巷弄最接近的門牌號碼作為參考點，並提供候選清單點選。</li>
+            </ul>
+          </li>
+          <li><strong>2. 座標與地圖長按：換算「直線距離」與「8 方位」</strong>
+            <ul>
+              <li><strong>多格式座標解析</strong>：支援貼上「緯度, 經度」或常見 Google 地圖連結座標，也能直接在圖面上長按（桌面版右鍵）任一位置進行定點查詢。</li>
+              <li><strong>距離與方位運算</strong>：系統以地球曲率公式（Haversine）計算查詢點與該區消防栓的直線公尺距離，並換算為 8 方位（北、東北、東、東南、南、西南、西、西北），由近到遠排序呈現。</li>
+              <li><strong>導航與街景連動</strong>：點擊消防栓卡片可讓地圖自動縮放至該點位；點「導航前往」或「360° 街景」則會帶入經緯度開啟 Google 地圖進行路線導航或街景預覽。</li>
+            </ul>
+          </li>
+          <li><strong>3. 離線與弱網韌性：先求有、再求新</strong>
+            <ul>
+              <li><strong>快取優先備援</strong>：網頁主程式、設定檔與消防栓主檔採「優先連網抓最新，若弱網逾時或斷線則自動改讀本機快取」機制，確保訊號不佳時仍能秒開查詢。</li>
+              <li><strong>門牌包預先快取</strong>：行政區門牌包可事先於「轄區門牌包」視窗下載快取，或於實際查詢時自動存入本機。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <div class="guide-subhead">四、資料庫與各縣市消防局的落差說明</div>
+        <p>本系統消防栓資料主要彙整自台灣自來水公司與臺北自來水事業處公開資料，僅部分參考格式相容之縣市政府資料開放平臺資訊，與各縣市消防局實際列管資料或現場救災現況之間仍會存在落差，主要原因如下：</p>
+        <ul>
+          <li><strong>各縣市公開資訊格式與編碼不一</strong>：各縣市政府釋出的開放資料在檔案格式（CSV、JSON、XML、GeoJSON）、文字編碼（UTF-8、Big5）、座標系統（WGS84 經緯度、TWD97 二度分帶）及型式代碼定義上缺乏統一標準，部分欄位缺漏或定義不一致，因此本系統無法全面直接匯入所有縣市開放資料，仍以格式較一致的台水／北水公開圖資為主要骨幹，僅部分參考相容之縣市公開資訊。</li>
+          <li><strong>跨機關資料權責與同步時差</strong>：消防栓的設置、維護與管網管理主要屬於自來水事業單位（台水／北水），各縣市消防局則負責救災水源列管、查察與運用；雙方資料庫各自維護且開放資料上架具有一定周期，公開圖資的更新時間與內容，未必與各縣市消防局內部系統完全同步。</li>
+          <li><strong>現場改建與現況變動未即時反映</strong>：道路施工、管線汰換、地上式改建為地下式（或地下式改地上式）、新增設或暫時停用／損壞等情形，在公開資料尚未更新前，可能出現資料庫型式代碼與現場實體不符的狀況。</li>
+          <li><strong>覆蓋水源種類不同</strong>：台水／北水資料庫僅涵蓋其供水轄區內的公共自來水消防栓；各縣市消防局實際掌握的救災水源還包含消防蓄水池、池塘、溪流、溝渠、民間或工業區自設水源等，這些非自來水事業單位列管的水源不會出現在台水／北水資料集中。</li>
+          <li><strong>點位精度與現場通行性限制</strong>：公開圖資的經緯度通常為門牌推估或施工登記座標，可能與現場實際栓體位置有數公尺至數十公尺偏差，且資料庫無法顯示當下是否有違規停車遮蔽或大型車輛無法進入等現場路況。</li>
+        </ul>
+      </div>
+      <!-- SYSTEM_ARCH_AND_NOTES_END -->
 
       <!-- LEGAL_DISCLAIMER_START -->
       <div class="legal-disclaimer" style="padding:11px 12px;border-radius:12px;background:rgba(148,163,184,0.10);border:1px solid var(--border);font-size:0.78rem;line-height:1.65;color:var(--muted);text-align:left;">
