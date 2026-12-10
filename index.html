@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b0f19" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="雙北水源查詢" />
+  <meta name="apple-mobile-web-app-title" content="嘉義水源查詢" />
   <title>消防栓水源查詢系統</title>
 
   <link rel="manifest" href="./manifest.json" />
@@ -42,6 +42,17 @@
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
+    }
+
+    .top-disclaimer-note {
+      font-size: 0.74rem;
+      line-height: 1.45;
+      color: var(--muted);
+      opacity: 0.9;
+      padding: 4px 10px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      background: rgba(148, 163, 184, 0.06);
     }
 
     header {
@@ -107,12 +118,12 @@
     .panel.active { display: flex; }
     .row { display: flex; gap: 8px; }
 
-    select, input[type="text"], textarea {
+    select, input[type="text"], input[type="email"], textarea {
       width: 100%; padding: 12px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--bg);
       color: var(--text); font-size: 1rem; outline: none; font-family: inherit;
     }
-    select:focus, input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
+    select:focus, input[type="text"]:focus, input[type="email"]:focus, textarea:focus { border-color: var(--accent); }
 
     .btn-search {
       padding: 12px 16px; border: none; border-radius: 10px;
@@ -302,11 +313,15 @@
 </head>
 <body>
 
+<!-- TOP_DISCLAIMER_START -->
+<div class="top-disclaimer-note" role="note">資料來源：台水／北水／政府開放資料・官方系統無法使用時備援・僅供參考</div>
+<!-- TOP_DISCLAIMER_END -->
+
 <header>
   <div class="brand">
     <img class="unit-logo" src="./assets/unit-logo.png" alt="單位圖示" onerror="this.style.display='none'" />
     <div class="brand-text">
-      <span id="brandTitle" class="brand-title">雙北水源查詢</span>
+      <span id="brandTitle" class="brand-title">嘉義水源查詢</span>
       <span id="brandSub" class="brand-sub">消防栓極速定位系統</span>
     </div>
   </div>
@@ -335,7 +350,7 @@
     <div id="panel-addr" class="panel active">
       <div class="row">
         <select id="districtSelect" aria-label="選擇行政區" style="flex: 0 0 38%;"></select>
-        <input id="addrInput" type="text" placeholder="輸入路街巷弄與門牌號碼，例：北新路三段200號" autocomplete="off" />
+        <input id="addrInput" type="text" placeholder="輸入路街巷弄與門牌號碼，例：東區中山路199號 或 太保市祥和一路東段1號" autocomplete="off" />
       </div>
       <button id="addrSearchBtn" class="btn-search" type="button">查詢門牌周邊水源</button>
       <div class="hint">支援自動辨識行政區、語音/常見錯字自動修正與國字數字轉換。</div>
@@ -393,8 +408,9 @@
       <button id="closeSuggestBtn" class="btn-close" type="button">關閉</button>
     </div>
     <div class="modal-body">
-      <div class="hint">歡迎回報缺栓、門牌偏差、錯字或操作建議（系統設計 BY 臺南消防 保舜）。</div>
-      <input id="suggestSender" type="text" placeholder="單位／稱呼（選填，例：雙北分隊／外勤人員）" autocomplete="off" />
+      <div class="hint">歡迎回報缺栓、門牌偏差、錯字或操作建議（系統設計 BY 臺南消防 保舜）。如需聯繫回覆，請留電子郵件。</div>
+      <input id="suggestSender" type="text" placeholder="單位／稱呼（選填，例：嘉義分隊／外勤人員）" autocomplete="off" />
+      <input id="suggestEmail" type="email" placeholder="電子郵件（選填，請留電子郵件以便聯繫回覆）" autocomplete="email" />
       <textarea id="suggestText" rows="4" placeholder="請輸入建議內容或問題描述..."></textarea>
       <button id="submitSuggestBtn" class="btn-search" type="button">送出建議</button>
       <div id="suggestMsg" class="hint"></div>
@@ -412,7 +428,7 @@
       <div class="guide-banner">
         <img src="./assets/unit-logo.png" alt="單位圖示" onerror="this.style.display='none'" />
         <div>
-          <div id="guideTitle" style="font-weight:800;font-size:0.98rem;">雙北水源查詢</div>
+          <div id="guideTitle" style="font-weight:800;font-size:0.98rem;">嘉義水源查詢</div>
           <div style="font-size:0.8rem;color:var(--muted);">系統設計 BY 臺南消防 保舜</div>
         </div>
       </div>
@@ -520,13 +536,13 @@
   };
 
   let CONFIG = {
-    city: '雙北',
-    title: '雙北水源查詢',
+    city: '嘉義',
+    title: '嘉義水源查詢',
     subtitle: '消防栓極速定位系統',
     version: APP_VERSION,
     updatedAt: '',
-    defaultCenter: [25.033, 121.517],
-    defaultDistrict: '板橋區',
+    defaultCenter: [23.4801, 120.4491],
+    defaultDistrict: '東區',
     districts: [],
     counterUrl: DEFAULT_COUNTER_URL,
     typoPhraseMap: []
@@ -599,7 +615,7 @@
         if (normP && s.startsWith(normP)) s = s.slice(normP.length);
       }
     }
-    return s.replace(/^(?:(?:台|臺)(?:北|中|南|東)(?:市|縣)|(?:新北|桃園|高雄|嘉義|基隆|新竹)(?:市|縣))/, '');
+    return s.replace(/^(?:(?:台|臺)(?:北|中|南|東)(?:市|縣)|(?:新北|桃園|臺中|台中|臺南|台南|高雄|基隆|新竹|嘉義|苗栗|彰化|南投|雲林|屏東|宜蘭|花蓮|臺東|台東|澎湖|金門|連江)(?:市|縣))/, '');
   }
 
   function buildRuralFallbacks(key) {
@@ -733,10 +749,10 @@
   }
 
   function applyConfigToUI() {
-    document.title = CONFIG.title || '雙北水源查詢';
-    $('brandTitle').textContent = CONFIG.title || '雙北水源查詢';
+    document.title = CONFIG.title || '嘉義水源查詢';
+    $('brandTitle').textContent = CONFIG.title || '嘉義水源查詢';
     $('brandSub').textContent = CONFIG.subtitle || '消防栓極速定位系統';
-    $('guideTitle').textContent = CONFIG.title || '雙北水源查詢';
+    $('guideTitle').textContent = CONFIG.title || '嘉義水源查詢';
     $('packModalTitle').textContent = `轄區門牌包（${CONFIG.city || ''} ${CONFIG.districts.length} 區）`;
     $('downloadAllBtn').textContent = `下載全部 ${CONFIG.districts.length} 區`;
 
@@ -804,7 +820,7 @@
     if (map || typeof L === 'undefined') return;
     const center = Array.isArray(CONFIG.defaultCenter) && CONFIG.defaultCenter.length === 2
       ? CONFIG.defaultCenter
-      : [25.033, 121.517];
+      : [23.4801, 120.4491];
 
     const nlscEmap = L.tileLayer(
       'https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}',
@@ -961,6 +977,7 @@
 
   async function submitSuggestion() {
     const sender = $('suggestSender').value.trim();
+    const email = $('suggestEmail') ? $('suggestEmail').value.trim() : '';
     const message = $('suggestText').value.trim();
     const msgEl = $('suggestMsg');
     const btn = $('submitSuggestBtn');
@@ -977,9 +994,10 @@
     try {
       const qs = new URLSearchParams({
         action: 'suggest',
-        city: CONFIG.city || '雙北',
+        city: CONFIG.city || '嘉義',
         version: CONFIG.version || APP_VERSION,
         sender,
+        email,
         message,
         _t: String(Date.now())
       });
@@ -1206,12 +1224,30 @@
     const stripped = qKeys.compactKey.startsWith(dist) ? qKeys.compactKey.slice(dist.length) : qKeys.compactKey;
     const m = stripped.match(/^(.+?)(?:(\d+)巷)?(?:(\d+)弄)?(\d+)(?:之\d+)?號?$/);
     if (m) {
-      const roadQ = m[1];
+      let roadQ = m[1];
       const laneQ = m[2] ? `${m[2]}巷` : null;
       const alleyQ = m[3] ? `${m[3]}弄` : null;
       const targetNum = parseInt(m[4], 10);
+      let villageHint = '';
 
       let pool = indexedList.filter((e) => !e.isFloor && (e.roadFuzzy === roadQ || e.roadFuzzy.includes(roadQ)));
+      if (pool.length === 0) {
+        const fullNoDist = qKeys.fullKey.startsWith(dist) ? qKeys.fullKey.slice(dist.length) : qKeys.fullKey;
+        const vm = fullNoDist.match(/^([^路街巷弄號段0-9]{1,4}[村里])(?:[0-9]+鄰)?(.+?)(?:(\d+)巷)?(?:(\d+)弄)?(\d+)(?:之\d+)?號?$/);
+        if (vm) {
+          const restRoad = vm[2].replace(/里/g, '');
+          const isUnitOnly = /^(?:[一二三四五六七八九十0-9]*[路街段]|大道)$/.test(restRoad);
+          if (restRoad.length >= 2 && !isUnitOnly) {
+            villageHint = vm[1];
+            roadQ = restRoad;
+            pool = indexedList.filter((e) => !e.isFloor && (e.roadFuzzy === roadQ || e.roadFuzzy.includes(roadQ)));
+          }
+        }
+      }
+      if (villageHint && pool.length > 0) {
+        const sameLi = pool.filter((e) => e.li && e.li === villageHint);
+        if (sameLi.length > 0) pool = sameLi;
+      }
       if (laneQ) {
         const sameLane = pool.filter((e) => e.lane === laneQ);
         if (sameLane.length > 0) pool = sameLane;
@@ -1289,7 +1325,7 @@
       if (/https?:\/\//i.test(raw) || /goo\.gl\//i.test(raw)) {
         showStatus('此連結未包含座標（可能為短網址或純店家名稱連結），請在 Google 地圖「長按插針」後複製座標或改輸入「緯度, 經度」。', 'warn');
       } else {
-        showStatus('無法解析座標，請輸入如 24.9750, 121.5430 的格式，或改用 Google 地圖長按插針複製座標。', 'error');
+        showStatus('無法解析座標，請輸入如 23.4801, 120.4491 的格式，或改用 Google 地圖長按插針複製座標。', 'error');
       }
       return;
     }
