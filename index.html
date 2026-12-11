@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#0b0f19" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="嘉義水源查詢" />
-  <title>消防栓水源查詢系統</title>
+  <meta name="apple-mobile-web-app-title" content="嘉義消防栓查詢" />
+  <title>嘉義消防栓查詢</title>
 
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./assets/icon-192.png" />
@@ -90,6 +90,45 @@
     main {
       flex: 1; width: 100%; max-width: 680px; margin: 0 auto;
       padding: 14px; display: flex; flex-direction: column; gap: 14px;
+    }
+
+    .faq-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--amber);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+    }
+    .faq-summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--amber);
+      user-select: none;
+    }
+    .faq-summary::-webkit-details-marker { display: none; }
+    .faq-toggle-hint {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .faq-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+    .faq-list li strong {
+      color: var(--accent);
     }
 
     .btn-gps {
@@ -321,14 +360,14 @@
 <body>
 
 <!-- TOP_DISCLAIMER_START -->
-<div class="top-disclaimer-note" role="note">資料來源：台水／北水／部分政府開放資料(與各縣市消防局水源系統有落差)・僅供輔助使用・資料僅供參考，細節請詳閱頁底使用說明。</div>
+<div class="top-disclaimer-note" role="note">資料來源：台水／北水／政府開放資料・官方系統無法使用時備援・僅供參考</div>
 <!-- TOP_DISCLAIMER_END -->
 
 <header>
   <div class="brand">
     <img class="unit-logo" src="./assets/unit-logo.png" alt="單位圖示" onerror="this.style.display='none'" />
     <div class="brand-text">
-      <span id="brandTitle" class="brand-title">嘉義水源查詢</span>
+      <span id="brandTitle" class="brand-title">嘉義消防栓查詢</span>
       <span id="brandSub" class="brand-sub">消防栓極速定位系統</span>
     </div>
   </div>
@@ -339,6 +378,19 @@
 </header>
 
 <main>
+  <!-- COMMON_FAQ_TOP_START -->
+  <details class="faq-box" open>
+    <summary class="faq-summary">
+      <span>常見操作問題及建議</span>
+      <span class="faq-toggle-hint">點此收合／展開</span>
+    </summary>
+    <ol class="faq-list">
+      <li><strong>消防栓與現場有落差：</strong>本系統消防栓資料源來自自來水公司115年公開資訊，與各縣市消防局於建置水源系統時消防栓母體資料即有落差，加上雙邊維運、建檔方式亦不同，故資料僅供輔助使用。</li>
+      <li><strong>善用街景圖功能：</strong>搜尋結果不論是地圖點位或清單，都可直接點選瀏覽GOOGLE街景圖，雙重確認消防栓位置。有些狀況下街景圖會取到鄰近店家資訊卡的照片或環景照，請直接從地圖(先關閉查詢點)點選道路區域，即可查看正確街景圖。</li>
+    </ol>
+  </details>
+  <!-- COMMON_FAQ_TOP_END -->
+
   <button id="gpsBtn" class="btn-gps" type="button">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="3"></circle>
@@ -415,7 +467,7 @@
       <button id="closeSuggestBtn" class="btn-close" type="button">關閉</button>
     </div>
     <div class="modal-body">
-      <div class="hint">本系統僅為輔助使用，消防栓資料來自來水公司開放資料專區，非各消防局維運資料，必與實際使用有落差。如有門牌搜尋、錯字或操作建議，歡迎留言（系統設計 BY 臺南消防 保舜）。如需聯繫回覆，請留電子郵件。</div>
+      <div class="hint">歡迎回報缺栓、門牌偏差、錯字或操作建議（系統設計 BY 臺南消防 保舜）。如需聯繫回覆，請留電子郵件。</div>
       <input id="suggestSender" type="text" placeholder="單位／稱呼（選填，例：嘉義分隊／外勤人員）" autocomplete="off" />
       <input id="suggestEmail" type="email" placeholder="電子郵件（選填，請留電子郵件以便聯繫回覆）" autocomplete="email" />
       <textarea id="suggestText" rows="4" placeholder="請輸入建議內容或問題描述..."></textarea>
@@ -435,7 +487,7 @@
       <div class="guide-banner">
         <img src="./assets/unit-logo.png" alt="單位圖示" onerror="this.style.display='none'" />
         <div>
-          <div id="guideTitle" style="font-weight:800;font-size:0.98rem;">嘉義水源查詢</div>
+          <div id="guideTitle" style="font-weight:800;font-size:0.98rem;">嘉義消防栓查詢</div>
           <div style="font-size:0.8rem;color:var(--muted);">系統設計 BY 臺南消防 保舜</div>
         </div>
       </div>
@@ -661,8 +713,8 @@
 
   let CONFIG = {
     city: '嘉義',
-    title: '嘉義水源查詢',
-    subtitle: '消防栓極速定位系統',
+    title: '嘉義消防栓查詢',
+    subtitle: '消防栓極速定位系統（嘉義市・嘉義縣）',
     version: APP_VERSION,
     updatedAt: '',
     defaultCenter: [23.4801, 120.4491],
@@ -682,8 +734,8 @@
 
   function toHalfWidth(str) {
     return String(str || '')
-      .replace(/[\uFF01-\uFF5E]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-      .replace(/\u3000/g, ' ');
+      .replace(/[！-～]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+      .replace(/　/g, ' ');
   }
 
   function chineseNumToArabic(str) {
@@ -771,7 +823,7 @@
     const compactKey = fuzzyBase
       .replace(/\d+鄰/g, '')
       .replace(/里/g, '')
-      .replace(/([\u4e00-\u9fa5]{2,4})\1/g, '$1');
+      .replace(/([一-龥]{2,4}) /g, '$1');
     return { corrected, fullKey: fuzzyBase, compactKey };
   }
 
@@ -873,10 +925,10 @@
   }
 
   function applyConfigToUI() {
-    document.title = CONFIG.title || '嘉義水源查詢';
-    $('brandTitle').textContent = CONFIG.title || '嘉義水源查詢';
-    $('brandSub').textContent = CONFIG.subtitle || '消防栓極速定位系統';
-    $('guideTitle').textContent = CONFIG.title || '嘉義水源查詢';
+    document.title = CONFIG.title || '嘉義消防栓查詢';
+    $('brandTitle').textContent = CONFIG.title || '嘉義消防栓查詢';
+    $('brandSub').textContent = CONFIG.subtitle || '消防栓極速定位系統（嘉義市・嘉義縣）';
+    $('guideTitle').textContent = CONFIG.title || '嘉義消防栓查詢';
     $('packModalTitle').textContent = `轄區門牌包（${CONFIG.city || ''} ${CONFIG.districts.length} 區）`;
     $('downloadAllBtn').textContent = `下載全部 ${CONFIG.districts.length} 區`;
 

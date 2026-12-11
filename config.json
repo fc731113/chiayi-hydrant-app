@@ -1,6 +1,8 @@
 {
-  "appName": "〇〇縣市消防栓查詢",
-  "unitName": "〇〇縣市政府消防局",
+  "cityCode": "cy",
+  "city": "嘉義",
+  "title": "嘉義消防栓查詢",
+  "subtitle": "消防栓極速定位系統（嘉義市・嘉義縣）",
   "version": "v3.1.0-std",
   "updatedAt": "2026/12/08",
   "cityPrefixes": [
@@ -12,6 +14,9 @@
     120.447
   ],
   "defaultZoom": 13,
+  "defaultDistrict": "東區",
+  "searchRadiusMeters": 500,
+  "maxResults": 25,
   "districts": [
     "東區",
     "西區",
@@ -34,16 +39,8 @@
     "阿里山鄉",
     "鹿草鄉"
   ],
-  "gasCounterUrl": "",
-  "city": "嘉義",
-  "title": "嘉義水源查詢",
-  "subtitle": "消防栓極速定位系統（嘉義市・嘉義縣）",
-  "defaultDistrict": "東區",
   "counterUrl": "https://script.google.com/macros/s/AKfycbxKVrtzLM1rvpBSJMIniZWxivydTqd8aLaLf_iPQqoXkAdbPXXEA0ZWJYwP-f9IQFeSyw/exec",
   "typoPhraseMap": {
     "台": "臺"
-  },
-  "cityCode": "cy",
-  "searchRadiusMeters": 500,
-  "maxResults": 25
+  }
 }

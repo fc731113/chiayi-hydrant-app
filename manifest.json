@@ -1,5 +1,5 @@
 {
-  "name": "嘉義消防栓查詢 PWA",
+  "name": "嘉義消防栓查詢",
   "short_name": "嘉義消防栓",
   "description": "嘉義縣市消防栓與門牌離線查詢工具",
   "start_url": "./",

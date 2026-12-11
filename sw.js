@@ -1,4 +1,4 @@
-const CITY_PREFIX = 'cy'; // 佈署新縣市時請改為專屬代號，如 tn / cy / kh / tc / tpnt
+const CITY_PREFIX = 'cy';
 const CORE_CACHE = `${CITY_PREFIX}-core-v1`;
 const DATA_CACHE = `${CITY_PREFIX}-data-v1`;
 const ADDR_CACHE = `${CITY_PREFIX}-addr-v1`;
@@ -100,7 +100,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/sw.js')) return;
 
-  // 41 區門牌檔：快取優先（查過即存，離線秒開）
+  // 嘉義縣市 20 行政區門牌檔：快取優先（查過即存，離線秒開）
   if (url.pathname.includes('/data/addr/')) {
     event.respondWith(
       caches.open(ADDR_CACHE).then(async (cache) => {
